@@ -4111,18 +4111,48 @@ body.is-dropping .drop-veil {
   color: var(--accent);
 }
 
-.threshold-info-row td {
-  padding: 0 6px 8px;
-  border-top: 0;
+.threshold-bubble {
+  position: fixed;
+  z-index: 10000;
+  width: 300px;
+  transform: translateX(-50%);
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   color: var(--text-dim);
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.45;
+}
+
+.threshold-bubble::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   background: var(--panel-2);
 }
 
-.threshold-info-row strong {
+.threshold-bubble strong {
+  display: block;
   color: var(--text);
   font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.threshold-bubble p {
+  margin: 0 0 6px;
+}
+
+.threshold-bubble .threshold-key {
+  color: var(--text-faint);
+  font-size: 10px;
 }
 
 .settings-foot-note {

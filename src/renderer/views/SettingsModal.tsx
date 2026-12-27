@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import { Modal } from '../components/Modal'
 import { Icon } from '../components/Icon'
@@ -41,7 +42,39 @@ export function SettingsModal(): JSX.Element {
   const [thr, setThr] = useState<Record<string, string>>({})
   const [pythonPath, setPythonPath] = useState('')
   const [saving, setSaving] = useState(false)
-  const [infoKey, setInfoKey] = useState<string | null>(null)
+
+  // Floating bubble anchor (viewport coordinates of the pressed info button).
+  const [bubble, setBubble] = useState<{ key: string; x: number; y: number } | null>(null)
+  useEffect(() => {
+    if (!bubble) return
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t?.closest('.threshold-bubble') || t?.closest('.threshold-info-btn')) return
+      setBubble(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBubble(null)
+    }
+    document.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [bubble])
+
+  const toggleBubble = (key: string, el: HTMLElement) => {
+    if (bubble?.key === key) {
+      setBubble(null)
+      return
+    }
+    const r = el.getBoundingClientRect()
+    const half = 150
+    const x = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8)
+    setBubble({ key, x, y: r.bottom + 8 })
+  }
+
+  const bubbleDef = bubble ? THRESHOLD_DEFS.find((d) => d.key === bubble.key) : null
 
   // Seed the form from the project whenever the dialog opens.
   useEffect(() => {
@@ -293,50 +326,54 @@ export function SettingsModal(): JSX.Element {
           </thead>
           <tbody>
             {THRESHOLD_DEFS.map((d) => (
-              <Fragment key={d.key}>
-                <tr>
-                  <td>
-                    <span className="threshold-label">
-                      {d.label}
-                      <button
-                        type="button"
-                        className="threshold-info-btn"
-                        title={d.hint}
-                        aria-label={`Explain ${d.label}`}
-                        aria-expanded={infoKey === d.key}
-                        onClick={() => setInfoKey(infoKey === d.key ? null : d.key)}
-                      >
-                        <Icon name="info" size={12} />
-                      </button>
-                    </span>
-                  </td>
-                  <td className="mono threshold-key">{d.key}</td>
-                  <td className="mono num">{d.def}</td>
-                  <td className="num">
-                    <input
-                      className="field mono threshold-input"
-                      inputMode="decimal"
-                      placeholder={String(d.def)}
-                      value={thr[d.key] ?? ''}
-                      onChange={(e) => setThr((prev) => ({ ...prev, [d.key]: e.target.value }))}
-                    />
-                  </td>
-                </tr>
-                {infoKey === d.key && (
-                  <tr className="threshold-info-row">
-                    <td colSpan={4}>
-                      <strong>{d.label}</strong> — {d.hint}{' '}
-                      <span className="mono threshold-key">
-                        {d.key} (default {d.def})
-                      </span>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
+              <tr key={d.key}>
+                <td>
+                  <span className="threshold-label">
+                    {d.label}
+                    <button
+                      type="button"
+                      className="threshold-info-btn"
+                      title={d.hint}
+                      aria-label={`Explain ${d.label}`}
+                      aria-expanded={bubble?.key === d.key}
+                      onClick={(e) => toggleBubble(d.key, e.currentTarget)}
+                    >
+                      <Icon name="info" size={12} />
+                    </button>
+                  </span>
+                </td>
+                <td className="mono threshold-key">{d.key}</td>
+                <td className="mono num">{d.def}</td>
+                <td className="num">
+                  <input
+                    className="field mono threshold-input"
+                    inputMode="decimal"
+                    placeholder={String(d.def)}
+                    value={thr[d.key] ?? ''}
+                    onChange={(e) => setThr((prev) => ({ ...prev, [d.key]: e.target.value }))}
+                  />
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
       </section>
+      {bubble &&
+        bubbleDef &&
+        createPortal(
+          <div
+            className="threshold-bubble"
+            role="tooltip"
+            style={{ left: bubble.x, top: bubble.y }}
+          >
+            <strong>{bubbleDef.label}</strong>
+            <p>{bubbleDef.hint}</p>
+            <span className="mono threshold-key">
+              {bubbleDef.key} · default {bubbleDef.def}
+            </span>
+          </div>,
+          document.body,
+        )}
     </Modal>
   )
 }
