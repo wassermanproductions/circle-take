@@ -129,7 +129,7 @@ const HANDLERS: Record<string, Handler> = {
 
   set_rating: async (p) => {
     const n = Math.round(Number(p.rating))
-    if (![0, 1, 2, 3].includes(n)) throw new Error('rating must be 0, 1, 2 or 3.')
+    if (![0, 1, 2, 3, 4, 5].includes(n)) throw new Error('rating must be 0-5.')
     return project.setRating(asString(p.takeId), n as Rating)
   },
 

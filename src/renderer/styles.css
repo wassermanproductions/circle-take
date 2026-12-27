@@ -2169,6 +2169,7 @@ body.is-dropping .drop-veil {
 /* ---------- Player ---------- */
 
 .player-pane {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -2177,6 +2178,22 @@ body.is-dropping .drop-veil {
   gap: var(--s1);
   overflow-y: auto;
   background: #0a0d13;
+}
+
+/* Circle button + director stars, overlaid top-left on the stage. */
+.player-overlay {
+  position: absolute;
+  top: calc(var(--s2) + 10px);
+  left: calc(var(--s2) + 10px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(11, 14, 20, 0.78);
+  backdrop-filter: blur(8px);
 }
 
 .stage {

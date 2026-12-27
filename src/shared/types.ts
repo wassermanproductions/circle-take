@@ -75,7 +75,7 @@ export interface GateSummary {
   error?: string
 }
 
-export type Rating = 0 | 1 | 2 | 3
+export type Rating = 0 | 1 | 2 | 3 | 4 | 5
 
 export interface Take {
   id: string

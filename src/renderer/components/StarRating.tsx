@@ -2,7 +2,7 @@ import type { Rating } from '@shared/types'
 import { Icon } from './Icon'
 
 /**
- * Director stars, 0-3 — orthogonal to the gate. The gate says "is this
+ * Director stars, 0-5 — orthogonal to the gate. The gate says "is this
  * broken"; the stars say "do I like it". Clicking the active star clears it.
  */
 
@@ -13,13 +13,13 @@ export interface StarRatingProps {
   className?: string
 }
 
-const LEVELS: Rating[] = [1, 2, 3]
+const LEVELS: Rating[] = [1, 2, 3, 4, 5]
 
 export function StarRating({ value, onChange, size = 13, className }: StarRatingProps): JSX.Element {
   return (
     <span
       className={`stars${onChange ? ' is-interactive' : ''}${className ? ` ${className}` : ''}`}
-      title={`${value} of 3`}
+      title={`${value} of 5`}
     >
       {LEVELS.map((level) => (
         <button
