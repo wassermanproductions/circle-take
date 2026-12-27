@@ -4086,6 +4086,45 @@ body.is-dropping .drop-veil {
   text-align: right;
 }
 
+.threshold-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.threshold-info-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: color var(--t);
+}
+
+.threshold-info-btn:hover,
+.threshold-info-btn[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.threshold-info-row td {
+  padding: 0 6px 8px;
+  border-top: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.45;
+  background: var(--panel-2);
+}
+
+.threshold-info-row strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .settings-foot-note {
   color: var(--text-faint);
   font-size: 11px;

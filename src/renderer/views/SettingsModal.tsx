@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { Modal } from '../components/Modal'
 import { Icon } from '../components/Icon'
@@ -41,6 +41,7 @@ export function SettingsModal(): JSX.Element {
   const [thr, setThr] = useState<Record<string, string>>({})
   const [pythonPath, setPythonPath] = useState('')
   const [saving, setSaving] = useState(false)
+  const [infoKey, setInfoKey] = useState<string | null>(null)
 
   // Seed the form from the project whenever the dialog opens.
   useEffect(() => {
@@ -292,20 +293,46 @@ export function SettingsModal(): JSX.Element {
           </thead>
           <tbody>
             {THRESHOLD_DEFS.map((d) => (
-              <tr key={d.key} title={d.hint}>
-                <td>{d.label}</td>
-                <td className="mono threshold-key">{d.key}</td>
-                <td className="mono num">{d.def}</td>
-                <td className="num">
-                  <input
-                    className="field mono threshold-input"
-                    inputMode="decimal"
-                    placeholder={String(d.def)}
-                    value={thr[d.key] ?? ''}
-                    onChange={(e) => setThr((prev) => ({ ...prev, [d.key]: e.target.value }))}
-                  />
-                </td>
-              </tr>
+              <Fragment key={d.key}>
+                <tr>
+                  <td>
+                    <span className="threshold-label">
+                      {d.label}
+                      <button
+                        type="button"
+                        className="threshold-info-btn"
+                        title={d.hint}
+                        aria-label={`Explain ${d.label}`}
+                        aria-expanded={infoKey === d.key}
+                        onClick={() => setInfoKey(infoKey === d.key ? null : d.key)}
+                      >
+                        <Icon name="info" size={12} />
+                      </button>
+                    </span>
+                  </td>
+                  <td className="mono threshold-key">{d.key}</td>
+                  <td className="mono num">{d.def}</td>
+                  <td className="num">
+                    <input
+                      className="field mono threshold-input"
+                      inputMode="decimal"
+                      placeholder={String(d.def)}
+                      value={thr[d.key] ?? ''}
+                      onChange={(e) => setThr((prev) => ({ ...prev, [d.key]: e.target.value }))}
+                    />
+                  </td>
+                </tr>
+                {infoKey === d.key && (
+                  <tr className="threshold-info-row">
+                    <td colSpan={4}>
+                      <strong>{d.label}</strong> — {d.hint}{' '}
+                      <span className="mono threshold-key">
+                        {d.key} (default {d.def})
+                      </span>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>
