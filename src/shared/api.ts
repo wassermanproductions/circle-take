@@ -11,6 +11,7 @@
 
 import type {
   CharacterKit,
+  ExpectedFormat,
   GateReport,
   Project,
   Provenance,
@@ -35,6 +36,16 @@ export interface EngineStatus {
   detail?: string
   engineVersion?: string
   anatomyAvailable?: boolean
+  /** Python interpreter the gate runs with (venv python once ready). */
+  pythonPath?: string
+  /** Venv directory (dev: repo .venv; installed app: userData/venv). */
+  venvDir?: string
+  /** Where the sha256-pinned vision models are cached. */
+  modelsDir?: string
+  /** True when all three models are present in the cache. */
+  modelsReady?: boolean
+  /** How many of the three pinned model files are already cached. */
+  modelsPresent?: number
 }
 
 export interface CircleTakeAPI {
@@ -74,6 +85,13 @@ export interface CircleTakeAPI {
   cancelGates(): Promise<void>
   getGateReport(takeId: string): Promise<GateReport | null>
   getEngineStatus(): Promise<EngineStatus>
+  /** (Re)build the Python engine environment. `pythonPath` overrides the
+   *  interpreter search (Settings dialog field on Windows). */
+  setupEngine(pythonPath?: string): Promise<void>
+
+  // ---- project settings (Settings dialog) ----
+  setExpectedFormat(expected: ExpectedFormat | null): Promise<Project>
+  setGateThresholds(thresholds: Record<string, number>): Promise<Project>
 
   // ---- character kits ----
   addCharacter(name: string): Promise<Project>

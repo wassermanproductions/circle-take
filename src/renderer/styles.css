@@ -3959,3 +3959,134 @@ body.is-dropping .drop-veil {
 .about-close {
   margin-top: 8px;
 }
+
+/* ---------- Settings dialog ---------- */
+
+.settings-section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-section:first-child {
+  padding-top: 0;
+}
+
+.settings-section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.settings-heading {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+}
+
+.settings-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1);
+}
+
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.settings-engine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+
+.settings-engine-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-engine-meta {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.settings-paths {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+}
+
+.settings-paths dt {
+  margin: 0;
+}
+
+.settings-paths dd {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.settings-engine-actions,
+.settings-watch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.settings-python-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.settings-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-thresholds td {
+  padding: 3px 6px;
+}
+
+.settings-thresholds .threshold-key {
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+.settings-thresholds .threshold-input {
+  width: 76px;
+  height: 22px;
+  text-align: right;
+}
+
+.settings-foot-note {
+  color: var(--text-faint);
+  font-size: 11px;
+}

@@ -210,6 +210,7 @@ async function runOne(takeId: string): Promise<void> {
     kitPath: await kitPathFor(take),
     expected: mergeExpected(p.settings.expected, shot?.expected),
     neighborsPath,
+    thresholds: p.settings.gate?.thresholds,
   })
 
   setGate(takeId, {

@@ -631,3 +631,38 @@ MAX_EVIDENCE_FRAMES = 4
 MIN_EVIDENCE_FRAMES = 2
 """Minimum evidence frames for a non-passing check. One frame reads as an
 anecdote; two let the reviewer confirm the artifact is real before seeking."""
+
+
+# ---------------------------------------------------------------------------
+# Project-level overrides (--thresholds from the host)
+# ---------------------------------------------------------------------------
+
+
+def apply_overrides(overrides: dict[str, object]) -> dict[str, float]:
+    """Apply host-supplied threshold overrides to this module in place.
+
+    Only existing UPPER_CASE numeric constants may be overridden. An unknown
+    name or a non-numeric value raises ValueError, so a typo in a project's
+    settings can never silently leave the default in effect.
+
+    Runs once per gate process (the host spawns one python per take), so the
+    mutation cannot leak between takes.
+    """
+    applied: dict[str, float] = {}
+    if not overrides:
+        return applied
+    if not isinstance(overrides, dict):
+        raise ValueError("--thresholds must be a JSON object of NAME: number")
+    g = globals()
+    for raw_name, raw_value in overrides.items():
+        name = str(raw_name).strip()
+        current = g.get(name)
+        if name not in g or not name.isupper():
+            raise ValueError(f"unknown threshold: {name}")
+        if isinstance(current, bool) or not isinstance(current, (int, float)):
+            raise ValueError(f"threshold {name} is not a numeric constant")
+        if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+            raise ValueError(f"value for threshold {name} must be a number")
+        g[name] = float(raw_value)
+        applied[name] = float(raw_value)
+    return applied

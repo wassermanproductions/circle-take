@@ -936,6 +936,23 @@ function makeMockApi(built: Built, startEmpty: boolean): CircleTakeAPI {
       project = { ...project, settings: { ...project.settings, modelRates: { ...rates } } }
       return push()
     },
+    async setExpectedFormat(expected) {
+      const settings = { ...project.settings }
+      if (expected && Object.keys(expected).length > 0) settings.expected = expected
+      else delete settings.expected
+      project = { ...project, settings }
+      return push()
+    },
+    async setGateThresholds(thresholds) {
+      const settings = { ...project.settings }
+      if (Object.keys(thresholds).length > 0) settings.gate = { thresholds: { ...thresholds } }
+      else delete settings.gate
+      project = { ...project, settings }
+      return push()
+    },
+    async setupEngine() {
+      /* mock: the engine is always ready */
+    },
     async deleteTake(takeId) {
       project = { ...project, takes: project.takes.filter((t) => t.id !== takeId) }
       return push()

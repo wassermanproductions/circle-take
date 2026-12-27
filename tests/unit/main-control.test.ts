@@ -182,6 +182,19 @@ describe('gateArgs', () => {
     })
     expect(args).not.toContain('--expected')
   })
+
+  it('passes project threshold overrides as inline JSON, and omits empty ones', () => {
+    const args = gateArgs({
+      mediaPath: '/m/a.mp4',
+      reportPath: '/r.json',
+      takeId: 't1',
+      thresholds: { OVERALL_FAIL_CAP: 35, RATIO_MORPH_MIN: 0.7 },
+    })
+    expect(args[args.indexOf('--thresholds') + 1]).toBe('{"OVERALL_FAIL_CAP":35,"RATIO_MORPH_MIN":0.7}')
+
+    const none = gateArgs({ mediaPath: '/m/a.mp4', reportPath: '/r.json', takeId: 't1', thresholds: {} })
+    expect(none).not.toContain('--thresholds')
+  })
 })
 
 describe('mergeExpected', () => {

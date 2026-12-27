@@ -189,6 +189,7 @@ def build_report(
     model_versions: dict[str, str],
     duration: float,
     ran_at: str | None = None,
+    threshold_overrides: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Assemble the GateReport dict (camelCase, matching src/shared/types.ts)."""
     clean: dict[str, dict[str, Any]] = {}
@@ -233,6 +234,8 @@ def build_report(
     }
     if window:
         report["suggestedWindow"] = window
+    if threshold_overrides:
+        report["thresholdOverrides"] = dict(threshold_overrides)
     return report
 
 

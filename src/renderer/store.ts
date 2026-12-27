@@ -17,6 +17,7 @@ import {
   shotSpend,
   takeCost,
   type CharacterKit,
+  type ExpectedFormat,
   type GateReport,
   type GateStatus,
   type Project,
@@ -272,6 +273,7 @@ export interface UIState {
   // ---- overlays ----
   reportTakeId: string | null
   ratesOpen: boolean
+  settingsOpen: boolean
   toast: string | null
 
   // ---- actions ----
@@ -288,6 +290,7 @@ export interface UIState {
   setPlaying(v: boolean): void
   openReport(takeId: string | null): void
   setRatesOpen(open: boolean): void
+  setSettingsOpen(open: boolean): void
   notify(message: string | null): void
   loadReport(takeId: string): Promise<void>
 
@@ -304,6 +307,10 @@ export interface UIState {
   setTakeWindow(takeId: string, inSec: number | null, outSec: number | null): Promise<void>
   applySuggestedWindow(takeId: string): Promise<void>
   setModelRates(rates: Record<string, number>): Promise<void>
+  setExpectedFormat(expected: ExpectedFormat | null): Promise<void>
+  setGateThresholds(thresholds: Record<string, number>): Promise<void>
+  setWatchFolder(path: string | null): Promise<void>
+  runEngineSetup(pythonPath?: string): Promise<void>
   runGate(takeId: string): Promise<void>
   runGateAll(onlyPending: boolean): Promise<void>
   addCharacter(name: string): Promise<void>
@@ -349,6 +356,7 @@ export const useStore = create<UIState>((set, get) => ({
 
   reportTakeId: null,
   ratesOpen: false,
+  settingsOpen: false,
   toast: null,
 
   async init() {
@@ -430,6 +438,7 @@ export const useStore = create<UIState>((set, get) => ({
   setPlaying: (playing) => set({ playing }),
   openReport: (reportTakeId) => set({ reportTakeId }),
   setRatesOpen: (ratesOpen) => set({ ratesOpen }),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   notify: (toast) => set({ toast }),
 
   async loadReport(takeId) {
@@ -540,6 +549,37 @@ export const useStore = create<UIState>((set, get) => ({
     const a = api()
     if (!a) return
     set({ project: await a.setModelRates(rates), ratesOpen: false, toast: 'Rate card updated' })
+  },
+
+  async setExpectedFormat(expected) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setExpectedFormat(expected) })
+  },
+
+  async setGateThresholds(thresholds) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setGateThresholds(thresholds), toast: 'Gate thresholds updated' })
+  },
+
+  async setWatchFolder(path) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setWatchFolder(path) })
+  },
+
+  async runEngineSetup(pythonPath) {
+    const a = api()
+    if (!a) return
+    try {
+      await a.setupEngine(pythonPath?.trim() || undefined)
+      set({ toast: 'Engine setup finished' })
+    } catch (err) {
+      set({ toast: `Engine setup failed: ${(err as Error).message}` })
+    } finally {
+      set({ engineStatus: await a.getEngineStatus() })
+    }
   },
 
   async runGate(takeId) {

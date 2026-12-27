@@ -12,13 +12,36 @@
 
 import { app, BrowserWindow } from 'electron'
 import { spawn } from 'child_process'
+import { existsSync } from 'fs'
 import { access, mkdir } from 'fs/promises'
 import { constants } from 'fs'
+import { homedir } from 'os'
 import { join, resolve } from 'path'
 import type { EngineStatus } from '../shared/api'
 
 /** Runtime imports the gate engine needs before it can score anything. */
 const REQUIRED_IMPORTS = 'import numpy, cv2'
+
+/** The sha256-pinned model files the engine downloads on first use
+ *  (python/circletake_gate/models.py). Mirrored here for the status readout. */
+const MODEL_FILES = [
+  'face_detection_yunet_2023mar.onnx',
+  'face_recognition_sface_2021dec.onnx',
+  'hand_landmarker.task',
+]
+
+/** Mirrors models.default_cache_dir(): platform cache dir under 'CircleTake/models'. */
+function modelsCacheDir(): string {
+  if (process.env.CIRCLETAKE_CACHE_DIR) return join(process.env.CIRCLETAKE_CACHE_DIR, 'models')
+  if (process.platform === 'darwin') {
+    return join(homedir(), 'Library', 'Application Support', 'CircleTake', 'models')
+  }
+  if (process.platform === 'win32') {
+    const base = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
+    return join(base, 'CircleTake', 'models')
+  }
+  return join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'CircleTake', 'models')
+}
 
 let status: EngineStatus = { ready: false, stage: 'idle' }
 let setupInFlight: Promise<string> | null = null
@@ -88,11 +111,14 @@ export async function findReadyPython(): Promise<string | null> {
   return null
 }
 
-/** Detect a system python >= 3.10 to bootstrap the venv from. */
-export async function detectSystemPython(): Promise<string | null> {
+/** Detect a system python >= 3.10 to bootstrap the venv from.
+ *  `explicit` (the Settings dialog's interpreter field) wins over everything. */
+export async function detectSystemPython(explicit?: string | null): Promise<string | null> {
   const candidates = [
+    explicit?.trim() || undefined,
     process.env.CIRCLETAKE_PYTHON,
     'python3',
+    'python', // Windows installs usually only ship `python`
     '/opt/homebrew/bin/python3',
     '/usr/local/bin/python3',
     '/usr/bin/python3',
@@ -131,11 +157,18 @@ async function readEngineVersion(py: string): Promise<string | undefined> {
 /** Refresh the cached status by probing the current environment. */
 export async function refreshEngineStatus(): Promise<EngineStatus> {
   const py = await findReadyPython()
+  const modelsDir = modelsCacheDir()
+  const modelsPresent = MODEL_FILES.filter((f) => existsSync(join(modelsDir, f))).length
+  const modelsReady = modelsPresent === MODEL_FILES.length
   if (!py) {
     setStatus({
       ready: false,
       stage: status.stage === 'installing' || status.stage === 'creating-venv' ? status.stage : 'idle',
       detail: 'Python environment not set up yet.',
+      venvDir: userVenv(),
+      modelsDir,
+      modelsReady,
+      modelsPresent,
     })
     return status
   }
@@ -149,6 +182,11 @@ export async function refreshEngineStatus(): Promise<EngineStatus> {
     detail: undefined,
     engineVersion: version,
     anatomyAvailable: anatomy,
+    pythonPath: py,
+    venvDir: py.startsWith(userVenv()) ? userVenv() : repoVenv(),
+    modelsDir,
+    modelsReady,
+    modelsPresent,
   })
   return status
 }
@@ -159,27 +197,28 @@ export async function refreshEngineStatus(): Promise<EngineStatus> {
  * Create the app-managed venv and install `python/requirements.txt`.
  * Concurrent callers share a single in-flight setup.
  */
-export function setupEngine(): Promise<string> {
+export function setupEngine(explicitPython?: string | null): Promise<string> {
   if (setupInFlight) return setupInFlight
-  setupInFlight = doSetup().finally(() => {
+  setupInFlight = doSetup(explicitPython).finally(() => {
     setupInFlight = null
   })
   return setupInFlight
 }
 
-async function doSetup(): Promise<string> {
+async function doSetup(explicitPython?: string | null): Promise<string> {
   const existing = await findReadyPython()
   if (existing) {
     await refreshEngineStatus()
     return existing
   }
 
-  const sysPython = await detectSystemPython()
+  const sysPython = await detectSystemPython(explicitPython)
   if (!sysPython) {
     setStatus({
       ready: false,
       stage: 'error',
-      detail: 'No suitable Python found. Install Python 3.10+ (e.g. `brew install python`) and relaunch.',
+      detail:
+        'No suitable Python found. Install Python 3.10+ (e.g. `brew install python`) and relaunch.',
     })
     throw new Error('No suitable Python 3.10+ found.')
   }

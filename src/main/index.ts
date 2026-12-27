@@ -17,7 +17,7 @@ import { extname, join, normalize, resolve, sep } from 'path'
 import { pathToFileURL } from 'url'
 
 import pkgJson from '../../package.json'
-import { MEDIA_EXTENSIONS, type Rating, type Shot } from '../shared/types'
+import { MEDIA_EXTENSIONS, type ExpectedFormat, type Rating, type Shot } from '../shared/types'
 import * as project from './project'
 import * as ingest from './ingest'
 import * as gate from './gate'
@@ -365,6 +365,12 @@ function registerIpc(): void {
     project.setTakeWindow(takeId, inSec, outSec),
   )
   handle('setModelRates', (rates: Record<string, number>) => project.setModelRates(rates))
+  handle('setExpectedFormat', (expected: ExpectedFormat | null) =>
+    project.setExpectedFormat(expected),
+  )
+  handle('setGateThresholds', (thresholds: Record<string, number>) =>
+    project.setGateThresholds(thresholds),
+  )
   handle('deleteTake', (takeId: string) => project.deleteTake(takeId))
 
   // ---- gate ----
@@ -375,7 +381,7 @@ function registerIpc(): void {
   })
   handle('getGateReport', (takeId: string) => gate.getGateReport(takeId))
   handle('getEngineStatus', () => getEngineStatus())
-  handle('setupEngine', () => setupEngine())
+  handle('setupEngine', (pythonPath?: string) => setupEngine(pythonPath))
 
   // ---- character kits ----
   handle('addCharacter', (name: string) => project.addCharacter(name))
@@ -449,7 +455,7 @@ app.on('window-all-closed', () => {
 // dialogs are unavailable. Exposed only under CTAKE_E2E=1; calls the exact
 // same mutators the IPC and control-server doors use.
 if (process.env.CTAKE_E2E === '1') {
-  ;(globalThis as Record<string, unknown>).__ctakeMain = {
+  (globalThis as Record<string, unknown>).__ctakeMain = {
     createProject: (parent: string, name: string) => project.createProject(parent, name),
     projectPath: () => project.getProjectPath(),
     state: () => project.getProject(),

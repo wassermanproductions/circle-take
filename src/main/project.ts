@@ -24,6 +24,7 @@ import {
 } from '../shared/types'
 import type {
   CharacterKit,
+  ExpectedFormat,
   Project,
   Provenance,
   Rating,
@@ -416,6 +417,44 @@ export function setModelRates(rates: Record<string, number>): Project {
       clean[key] = n
     }
     p.settings.modelRates = clean
+  })
+}
+
+/** Project-wide expected format for the conformance check. null/empty clears it. */
+export function setExpectedFormat(expected: ExpectedFormat | null): Project {
+  return mutate((p) => {
+    const clean: ExpectedFormat = {}
+    for (const key of ['durationSec', 'fps', 'width', 'height'] as const) {
+      const raw = expected?.[key]
+      if (raw === undefined || raw === null) continue
+      const n = Number(raw)
+      if (!Number.isFinite(n) || n <= 0) {
+        throw new Error(`Expected ${key} must be a positive number.`)
+      }
+      clean[key] = n
+    }
+    if (Object.keys(clean).length > 0) p.settings.expected = clean
+    else delete p.settings.expected
+  })
+}
+
+/** Per-project gate threshold overrides (names from thresholds.py). Empty clears. */
+export function setGateThresholds(thresholds: Record<string, number>): Project {
+  return mutate((p) => {
+    const clean: Record<string, number> = {}
+    for (const [key, value] of Object.entries(thresholds)) {
+      const n = Number(value)
+      if (!Number.isFinite(n)) {
+        throw new Error(`Threshold "${key}" must be a number.`)
+      }
+      clean[key] = n
+    }
+    if (Object.keys(clean).length > 0) {
+      p.settings.gate = { ...(p.settings.gate ?? {}), thresholds: clean }
+    } else if (p.settings.gate) {
+      delete p.settings.gate.thresholds
+      if (Object.keys(p.settings.gate).length === 0) delete p.settings.gate
+    }
   })
 }
 

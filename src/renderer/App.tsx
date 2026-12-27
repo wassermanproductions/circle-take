@@ -8,6 +8,7 @@ import { Print } from './views/Print'
 import { Report } from './views/Report'
 import { Welcome } from './views/Welcome'
 import { RatesModal } from './views/RatesModal'
+import { SettingsModal } from './views/SettingsModal'
 import { About } from './components/About'
 
 const ROOMS: { id: Room; label: string; icon: IconName; hint: string }[] = [
@@ -137,6 +138,8 @@ export function App(): JSX.Element {
   const ingestPaths = useStore((s) => s.ingestPaths)
   const reportTakeId = useStore((s) => s.reportTakeId)
   const ratesOpen = useStore((s) => s.ratesOpen)
+  const settingsOpen = useStore((s) => s.settingsOpen)
+  const setSettingsOpen = useStore((s) => s.setSettingsOpen)
   const [aboutOpen, setAboutOpen] = useState(false)
 
   // App menu → About
@@ -238,7 +241,13 @@ export function App(): JSX.Element {
         </div>
         <div className="rail-foot">
           <EngineDot />
-          <button type="button" className="rail-btn is-small" title="Settings" aria-label="Settings">
+          <button
+            type="button"
+            className="rail-btn is-small"
+            title="Settings"
+            aria-label="Settings"
+            onClick={() => setSettingsOpen(true)}
+          >
             <Icon name="gear" size={18} />
           </button>
         </div>
@@ -270,6 +279,7 @@ export function App(): JSX.Element {
 
       {reportTakeId && <Report takeId={reportTakeId} />}
       {ratesOpen && <RatesModal />}
+      {settingsOpen && <SettingsModal />}
       {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
       <Toast />
       <div className="drop-veil" aria-hidden="true">

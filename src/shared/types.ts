@@ -109,6 +109,15 @@ export interface ProjectSettings {
   /** Cost ledger: $ per generation keyed by provenance.model (case-insensitive
    *  exact match; '*' = fallback rate). Enables per-shot spend + hit-rate. */
   modelRates?: Record<string, number>
+  /** Gate engine overrides (Settings dialog). Everything is optional; an
+   *  absent key means the engine's built-in default. */
+  gate?: GateThresholdSettings
+}
+
+export interface GateThresholdSettings {
+  /** Named constants from python/circletake_gate/thresholds.py → value. The
+   *  host passes them to every gate run as `--thresholds <json>`. */
+  thresholds?: Record<string, number>
 }
 
 export interface Project {
@@ -156,6 +165,8 @@ export interface GateReport {
   /** Cleanest continuous window of the clip (least artifact energy across
    *  temporal+identity series) — the engine's suggested select range. */
   suggestedWindow?: { inSec: number; outSec: number; reason: string }
+  /** Thresholds that were overridden for this run (name → value actually used). */
+  thresholdOverrides?: Record<string, number>
 }
 
 // ---------------------------------------------------------------------------
