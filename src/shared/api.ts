@@ -108,9 +108,13 @@ export interface CircleTakeAPI {
  *   ctake://evidence/<takeId>/<file>
  *   ctake://kit/<charId>/<file>
  */
+/** Reports/kits store project-relative paths ("evidence/<id>/f.jpg"); ctake:// wants the bare file name. */
+const fileName = (p: string): string => p.split(/[\\/]/).pop() || p
+
 export const mediaUrl = (takeId: string) => `ctake://media/${takeId}`
-export const thumbUrl = (takeId: string, name: string) => `ctake://thumb/${takeId}/${name}`
+export const thumbUrl = (takeId: string, name: string) =>
+  `ctake://thumb/${takeId}/${encodeURIComponent(fileName(name))}`
 export const evidenceUrl = (takeId: string, file: string) =>
-  `ctake://evidence/${takeId}/${encodeURIComponent(file)}`
+  `ctake://evidence/${takeId}/${encodeURIComponent(fileName(file))}`
 export const kitImageUrl = (charId: string, file: string) =>
-  `ctake://kit/${charId}/${encodeURIComponent(file)}`
+  `ctake://kit/${charId}/${encodeURIComponent(fileName(file))}`
