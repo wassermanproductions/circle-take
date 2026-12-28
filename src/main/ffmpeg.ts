@@ -168,7 +168,7 @@ export async function ffprobePath(): Promise<string> {
 
 function run(bin: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     let out = ''
     let err = ''
     child.stdout.on('data', (b: Buffer) => {

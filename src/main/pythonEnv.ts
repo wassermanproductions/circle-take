@@ -96,7 +96,7 @@ async function exists(p: string): Promise<boolean> {
 
 function pythonCan(py: string, code: string): Promise<boolean> {
   return new Promise((res) => {
-    const child = spawn(py, ['-c', code], { stdio: 'ignore' })
+    const child = spawn(py, ['-c', code], { stdio: 'ignore', windowsHide: true })
     child.on('error', () => res(false))
     child.on('close', (code2) => res(code2 === 0))
   })
@@ -141,6 +141,7 @@ async function readEngineVersion(py: string): Promise<string | undefined> {
     const child = spawn(py, ['-c', 'import circletake_gate as g; print(g.__version__)'], {
       cwd: workerRoot(),
       env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
+      windowsHide: true,
       stdio: ['ignore', 'pipe', 'ignore'],
     })
     child.stdout.on('data', (b: Buffer) => {
@@ -269,7 +270,7 @@ function runStreaming(
   onLine: (line: string) => void,
 ): Promise<void> {
   return new Promise((res, rej) => {
-    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
     const forward = (buf: Buffer): void => {
       for (const line of buf.toString().split('\n')) {
         const t = line.trim()

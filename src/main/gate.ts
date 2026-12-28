@@ -255,6 +255,7 @@ function spawnWorker(py: string, args: string[], takeId: string): Promise<Worker
         cwd: workerRoot(),
         env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
         detached: true,
+        windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
       })
     } catch (err) {
@@ -394,6 +395,7 @@ export async function buildKit(charId: string): Promise<CharacterKit> {
     const child = spawn(py, kitBuildArgs(outPath, images), {
       cwd: workerRoot(),
       env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
+      windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     let stderr = ''
