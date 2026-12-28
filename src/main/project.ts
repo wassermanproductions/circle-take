@@ -15,8 +15,8 @@
  */
 
 import { app, BrowserWindow } from 'electron'
-import { mkdir, readFile, rename, rm, writeFile } from 'fs/promises'
-import { join, basename } from 'path'
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'fs/promises'
+import { join, basename, resolve } from 'path'
 import {
   PROJECT_SCHEMA_VERSION,
   PROJECT_EXT,
@@ -115,6 +115,27 @@ export async function saveNow(): Promise<void> {
   const tmp = `${target}.tmp`
   await writeFile(tmp, JSON.stringify(current, null, 2), 'utf-8')
   await rename(tmp, target)
+}
+
+/**
+ * Save As: write the whole project folder (project.json + gates/kits/thumbs/
+ * evidence) to a new `<dest>.ctake` path, then keep working on the copy.
+ * Refuses to overwrite an existing non-empty folder.
+ */
+export async function saveCopy(destPath: string): Promise<Project> {
+  if (!current || !currentDir) throw new Error('No project is open.')
+  await saveNow()
+  const target = destPath.endsWith(PROJECT_EXT) ? destPath : `${destPath}${PROJECT_EXT}`
+  if (resolve(target) === resolve(currentDir)) return current
+  try {
+    const entries = await readdir(target)
+    if (entries.length > 0) throw new Error(`Destination already exists: ${target}`)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+  }
+  await mkdir(resolve(target, '..'), { recursive: true })
+  await cp(currentDir, target, { recursive: true })
+  return openProject(target)
 }
 
 /**

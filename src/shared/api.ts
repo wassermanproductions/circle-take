@@ -53,6 +53,9 @@ export interface CircleTakeAPI {
   // ---- project lifecycle ----
   createProject(parentDir: string, name: string): Promise<Project>
   openProject(ctakePath: string): Promise<Project>
+  /** File > Save As: copy the project folder to `destPath` (a .ctake folder)
+   *  and continue working on the copy. Resolves with the saved path. */
+  saveProjectAs(destPath: string): Promise<string>
   getProject(): Promise<Project | null>
   getProjectPath(): Promise<string | null>
   getRecentProjects(): Promise<RecentProject[]>

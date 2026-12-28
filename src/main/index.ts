@@ -129,6 +129,7 @@ function buildAppMenu(): void {
       submenu: [
         { label: 'New Project…', accelerator: 'CmdOrCtrl+N', click: () => send('menu:newProject') },
         { label: 'Open Project…', accelerator: 'CmdOrCtrl+O', click: () => send('menu:openProject') },
+        { label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: () => send('menu:saveAs') },
         { label: 'Ingest Files…', accelerator: 'CmdOrCtrl+I', click: () => send('menu:ingest') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
@@ -316,6 +317,10 @@ function registerIpc(): void {
     ingest.applyWatchFolder(p.settings.watchFolder ?? null)
     gate.resetStaleGates()
     return p
+  })
+  handle('saveProjectAs', async (destPath: string) => {
+    const p = await project.saveCopy(destPath)
+    return project.getProjectPath() ?? p.name
   })
   handle('getProject', () => project.getProject())
   handle('getProjectPath', () => project.getProjectPath())

@@ -29,6 +29,7 @@ export interface CircleTakeBridge extends CircleTakeAPI {
   revealInFinder(path: string): Promise<boolean>
   onMenuNewProject(cb: () => void): () => void
   onMenuOpenProject(cb: () => void): () => void
+  onMenuSaveAs(cb: () => void): () => void
   onMenuIngest(cb: () => void): () => void
   onMenuAbout(cb: () => void): () => void
   appVersion(): Promise<string>
@@ -38,6 +39,7 @@ const api: CircleTakeBridge = {
   // ---- project lifecycle ----
   createProject: (parentDir, name) => ipcRenderer.invoke('createProject', parentDir, name),
   openProject: (ctakePath) => ipcRenderer.invoke('openProject', ctakePath),
+  saveProjectAs: (destPath) => ipcRenderer.invoke('saveProjectAs', destPath),
   getProject: () => ipcRenderer.invoke('getProject'),
   getProjectPath: () => ipcRenderer.invoke('getProjectPath'),
   getRecentProjects: () => ipcRenderer.invoke('getRecentProjects'),
@@ -107,6 +109,7 @@ const api: CircleTakeBridge = {
   revealInFinder: (path) => ipcRenderer.invoke('revealInFinder', path),
   onMenuNewProject: (cb) => on('menu:newProject', () => cb()),
   onMenuOpenProject: (cb) => on('menu:openProject', () => cb()),
+  onMenuSaveAs: (cb) => on('menu:saveAs', () => cb()),
   onMenuIngest: (cb) => on('menu:ingest', () => cb()),
   onMenuAbout: (cb) => on('menu:about', () => cb()),
   appVersion: () => ipcRenderer.invoke('appVersion'),

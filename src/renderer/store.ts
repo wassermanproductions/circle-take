@@ -298,6 +298,7 @@ export interface UIState {
 
   createProject(): Promise<void>
   openProject(path?: string): Promise<void>
+  saveProjectAs(): Promise<void>
   addShot(shot: Omit<Shot, 'id' | 'order'>): Promise<void>
   updateShot(id: string, patch: Partial<Omit<Shot, 'id'>>): Promise<void>
   ingestPaths(paths: string[]): Promise<void>
@@ -459,6 +460,24 @@ export const useStore = create<UIState>((set, get) => ({
     const project = await a.createProject(parent, 'Untitled Film')
     const path = await a.getProjectPath()
     set({ project, projectPath: path, room: 'bin' })
+  },
+
+  async saveProjectAs() {
+    const a = api()
+    if (!a) return
+    const p = get().project
+    if (!p) {
+      set({ toast: 'Open or create a project first' })
+      return
+    }
+    const dest = await a.chooseSavePath(`${p.name}.ctake`)
+    if (!dest) return
+    try {
+      const saved = await a.saveProjectAs(dest)
+      set({ projectPath: saved, toast: `Saved as ${saved}` })
+    } catch (err) {
+      set({ toast: `Save As failed: ${(err as Error).message}` })
+    }
   },
 
   async openProject(path) {

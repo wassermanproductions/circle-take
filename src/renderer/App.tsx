@@ -157,6 +157,7 @@ export function App(): JSX.Element {
   const setSettingsOpen = useStore((s) => s.setSettingsOpen)
   const createProject = useStore((s) => s.createProject)
   const openProject = useStore((s) => s.openProject)
+  const saveProjectAs = useStore((s) => s.saveProjectAs)
   const chooseAndIngest = useStore((s) => s.chooseAndIngest)
   const [aboutOpen, setAboutOpen] = useState(false)
 
@@ -168,6 +169,7 @@ export function App(): JSX.Element {
           onMenuAbout?: (cb: () => void) => () => void
           onMenuNewProject?: (cb: () => void) => () => void
           onMenuOpenProject?: (cb: () => void) => () => void
+          onMenuSaveAs?: (cb: () => void) => () => void
           onMenuIngest?: (cb: () => void) => () => void
         }
       | undefined
@@ -175,6 +177,7 @@ export function App(): JSX.Element {
       bridge?.onMenuAbout?.(() => setAboutOpen(true)),
       bridge?.onMenuNewProject?.(() => void createProject()),
       bridge?.onMenuOpenProject?.(() => void openProject()),
+      bridge?.onMenuSaveAs?.(() => void saveProjectAs()),
       bridge?.onMenuIngest?.(() => {
         if (useStore.getState().project) void chooseAndIngest()
         else useStore.getState().notify('Open or create a project first')
@@ -183,7 +186,7 @@ export function App(): JSX.Element {
     return () => {
       for (const off of offs) off?.()
     }
-  }, [createProject, openProject, chooseAndIngest])
+  }, [createProject, openProject, saveProjectAs, chooseAndIngest])
 
   useEffect(() => {
     void init()

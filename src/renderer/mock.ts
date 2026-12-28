@@ -804,6 +804,9 @@ function makeMockApi(built: Built, startEmpty: boolean): CircleTakeAPI {
       }
       return push()
     },
+    async saveProjectAs(destPath) {
+      return destPath
+    },
     async openProject() {
       unopened = false
       return push()
