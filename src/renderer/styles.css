@@ -4208,6 +4208,72 @@ body.is-dropping .drop-veil {
 }
 
 
+.rates-estimate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rates-estimate .field-label {
+  white-space: nowrap;
+}
+
+.rates-select {
+  width: 92px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.rates-select-model {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.rates-estimate-price {
+  min-width: 74px;
+  text-align: right;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.rates-estimate-note {
+  margin-bottom: 12px;
+}
+
+/* ---------- Busy state (e.g. "Gate ungated" while the gate is running) ---------- */
+
+.btn.is-busy {
+  color: #f7d9ff;
+  border-color: rgba(217, 70, 239, 0.55);
+  text-shadow:
+    0 0 8px var(--accent-glow),
+    0 0 18px rgba(217, 70, 239, 0.35);
+  animation: busy-glow 1.2s ease-in-out infinite alternate;
+}
+
+.btn.is-busy svg {
+  animation: busy-spin 0.9s linear infinite;
+}
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes busy-glow {
+  from {
+    box-shadow: 0 0 0 rgba(217, 70, 239, 0);
+  }
+  to {
+    box-shadow: 0 0 16px rgba(217, 70, 239, 0.45);
+  }
+}
+
+
 /* ---------- Spend card: resolution + video-model estimate selectors ---------- */
 
 .spend-stat {
