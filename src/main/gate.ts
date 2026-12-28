@@ -299,7 +299,13 @@ function spawnWorker(py: string, args: string[], takeId: string): Promise<Worker
     try {
       child = spawn(py, args, {
         cwd: workerRoot(),
-        env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
+        env: {
+          ...process.env,
+          PYTHONPATH: workerRoot(),
+          PYTHONUNBUFFERED: '1',
+          PYTHONUTF8: '1',
+          PYTHONIOENCODING: 'utf-8',
+        },
         // detached gives us a process group to kill on POSIX; on Windows it
         // would give the console-subsystem python its own visible console
         // window, which windowsHide cannot suppress.
@@ -443,7 +449,13 @@ export async function buildKit(charId: string): Promise<CharacterKit> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(py, kitBuildArgs(outPath, images), {
       cwd: workerRoot(),
-      env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
+      env: {
+          ...process.env,
+          PYTHONPATH: workerRoot(),
+          PYTHONUNBUFFERED: '1',
+          PYTHONUTF8: '1',
+          PYTHONIOENCODING: 'utf-8',
+        },
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
