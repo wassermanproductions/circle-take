@@ -79,6 +79,7 @@ export async function runGate(takeId: string): Promise<void> {
 export async function runGateAll(onlyPending: boolean): Promise<void> {
   const p = project.requireProject()
   for (const take of p.takes) {
+    if (queue.includes(take.id) || take.gate?.status === 'running') continue
     if (onlyPending && take.gate && take.gate.status !== 'pending' && take.gate.status !== 'error') {
       continue
     }

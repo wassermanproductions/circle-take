@@ -100,8 +100,13 @@ function HeaderActions({ room }: { room: Room }): JSX.Element | null {
           <button
             type="button"
             className={`btn ghost${gating ? ' is-busy' : ''}`}
-            onClick={() => void runGateAll(true)}
+            onClick={() => {
+              // A second click while the queue is running must not restart or
+              // cancel anything — the run keeps going on its own.
+              if (!gating) void runGateAll(true)
+            }}
             aria-busy={gating}
+            aria-disabled={gating}
           >
             <Icon name="refresh" size={14} />
             Gate ungated
@@ -150,13 +155,35 @@ export function App(): JSX.Element {
   const ratesOpen = useStore((s) => s.ratesOpen)
   const settingsOpen = useStore((s) => s.settingsOpen)
   const setSettingsOpen = useStore((s) => s.setSettingsOpen)
+  const createProject = useStore((s) => s.createProject)
+  const openProject = useStore((s) => s.openProject)
+  const chooseAndIngest = useStore((s) => s.chooseAndIngest)
   const [aboutOpen, setAboutOpen] = useState(false)
 
-  // App menu → About
+  // App menu (File → New / Open / Ingest, About). The main process sends
+  // `menu:*` events; without a listener the Windows/Linux menu bar is dead.
   useEffect(() => {
-    const bridge = window.circletake as { onMenuAbout?: (cb: () => void) => () => void } | undefined
-    return bridge?.onMenuAbout?.(() => setAboutOpen(true))
-  }, [])
+    const bridge = window.circletake as
+      | {
+          onMenuAbout?: (cb: () => void) => () => void
+          onMenuNewProject?: (cb: () => void) => () => void
+          onMenuOpenProject?: (cb: () => void) => () => void
+          onMenuIngest?: (cb: () => void) => () => void
+        }
+      | undefined
+    const offs = [
+      bridge?.onMenuAbout?.(() => setAboutOpen(true)),
+      bridge?.onMenuNewProject?.(() => void createProject()),
+      bridge?.onMenuOpenProject?.(() => void openProject()),
+      bridge?.onMenuIngest?.(() => {
+        if (useStore.getState().project) void chooseAndIngest()
+        else useStore.getState().notify('Open or create a project first')
+      }),
+    ]
+    return () => {
+      for (const off of offs) off?.()
+    }
+  }, [createProject, openProject, chooseAndIngest])
 
   useEffect(() => {
     void init()
@@ -217,6 +244,7 @@ export function App(): JSX.Element {
       <>
         <Welcome />
         {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
+        <Toast />
       </>
     )
 
