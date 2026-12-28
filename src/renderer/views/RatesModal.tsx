@@ -76,6 +76,21 @@ export function RatesModal(): JSX.Element {
   const update = (i: number, value: string) =>
     setRows((prev) => prev.map((r, j) => (j === i ? { ...r, value } : r)))
 
+  /** Write price/sec × seconds for the chosen model into its $ / Generation row. */
+  const fillRate = (modelName: string, res: VideoResolution, secs: number) => {
+    if (!modelName) return
+    const pps = videoPricePerSecond(modelName, res)
+    if (pps == null) return
+    const value = (pps * secs).toFixed(2)
+    setRows((prev) => {
+      const i = prev.findIndex((r) => r.key.toLowerCase() === modelName.toLowerCase())
+      if (i >= 0) return prev.map((r, j) => (j === i ? { ...r, value } : r))
+      const fallback = prev.filter((r) => r.key === '*')
+      const rest = prev.filter((r) => r.key !== '*')
+      return [...rest, { key: modelName, value }, ...fallback]
+    })
+  }
+
   return (
     <Modal
       title="Rate card"
@@ -104,7 +119,11 @@ export function RatesModal(): JSX.Element {
           className="field mono rates-select"
           aria-label="Resolution"
           value={resolution}
-          onChange={(e) => void setVideoEstimate(model, e.target.value as VideoResolution)}
+          onChange={(e) => {
+            const res = e.target.value as VideoResolution
+            void setVideoEstimate(model, res)
+            fillRate(model, res, seconds)
+          }}
         >
           {VIDEO_RESOLUTIONS.map((r) => (
             <option key={r} value={r}>
@@ -116,7 +135,11 @@ export function RatesModal(): JSX.Element {
           className="field mono rates-select rates-select-model"
           aria-label="Video model"
           value={model}
-          onChange={(e) => void setVideoEstimate(e.target.value, resolution)}
+          onChange={(e) => {
+            const next = e.target.value
+            void setVideoEstimate(next, resolution)
+            fillRate(next, resolution, seconds)
+          }}
         >
           <option value="">Video model…</option>
           {VIDEO_MODELS.map((m) => (
@@ -129,7 +152,11 @@ export function RatesModal(): JSX.Element {
           className="field mono rates-select rates-select-sec"
           aria-label="Seconds"
           value={String(seconds)}
-          onChange={(e) => setSeconds(Number(e.target.value))}
+          onChange={(e) => {
+            const secs = Number(e.target.value)
+            setSeconds(secs)
+            fillRate(model, resolution, secs)
+          }}
         >
           {SECOND_CHOICES.map((v) => (
             <option key={v} value={v}>
@@ -146,8 +173,9 @@ export function RatesModal(): JSX.Element {
         </span>
       </div>
       <p className="rates-note rates-estimate-note">
-        List price per second from aivideocosts.fyi (official API prices). Used for every take whose
-        model has no rate of its own below; a rate below still wins.
+        List price per second from aivideocosts.fyi (official API prices). Picking a model writes
+        price × seconds straight into its <span className="mono">$ / Generation</span> row below —
+        <strong> Save rates</strong> to keep it.
       </p>
       <table className="rates-table">
         <thead>
