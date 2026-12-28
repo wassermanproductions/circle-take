@@ -16,6 +16,9 @@ import {
  * director never has to type a model string from memory.
  */
 
+/** Clip lengths offered for the quick calculation (10 s preselected). */
+const SECOND_CHOICES = [4, 5, 6, 8, 10, 12, 15, 20]
+
 interface Row {
   key: string
   value: string
@@ -29,6 +32,7 @@ export function RatesModal(): JSX.Element {
   const model = project?.settings.videoModel ?? ''
   const resolution = project?.settings.videoResolution ?? '720p'
   const perSecond = videoPricePerSecond(model, resolution)
+  const [seconds, setSeconds] = useState(10)
 
   const seeded = useMemo<Row[]>(() => {
     const rates = project?.settings.modelRates ?? {}
@@ -121,9 +125,21 @@ export function RatesModal(): JSX.Element {
             </option>
           ))}
         </select>
+        <select
+          className="field mono rates-select rates-select-sec"
+          aria-label="Seconds"
+          value={String(seconds)}
+          onChange={(e) => setSeconds(Number(e.target.value))}
+        >
+          {SECOND_CHOICES.map((v) => (
+            <option key={v} value={v}>
+              {v} s
+            </option>
+          ))}
+        </select>
         <span className="mono rates-estimate-price">
           {perSecond != null
-            ? `$${perSecond.toFixed(3)}/s`
+            ? `$${perSecond.toFixed(3)}/s · ${seconds} s = $${(perSecond * seconds).toFixed(2)}`
             : model
               ? 'no price at this resolution'
               : '—'}

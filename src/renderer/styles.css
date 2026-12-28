@@ -4232,9 +4232,13 @@ body.is-dropping .drop-veil {
   text-overflow: ellipsis;
 }
 
+.rates-select-sec {
+  width: 62px;
+}
+
 .rates-estimate-price {
-  min-width: 74px;
-  text-align: right;
+  flex: 0 0 auto;
+  white-space: nowrap;
   color: var(--text-dim);
   font-size: 11px;
 }
