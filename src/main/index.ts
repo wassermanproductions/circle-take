@@ -308,6 +308,7 @@ function registerIpc(): void {
   handle('openProject', async (ctakePath: string) => {
     const p = await project.openProject(ctakePath)
     ingest.applyWatchFolder(p.settings.watchFolder ?? null)
+    gate.resetStaleGates()
     return p
   })
   handle('getProject', () => project.getProject())

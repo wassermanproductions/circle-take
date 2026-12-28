@@ -100,6 +100,23 @@ function enqueue(takeId: string): void {
   void pump()
 }
 
+/**
+ * A gate run that was interrupted (crash, killed process, quit mid-run) leaves
+ * takes stuck at 'pending'/'running' in project.json. On project open those are
+ * cleared to a visible error so the take — and the busy indicator — don't stay
+ * stuck forever.
+ */
+export function resetStaleGates(): void {
+  const p = project.getProject()
+  if (!p) return
+  for (const t of p.takes) {
+    const st = t.gate?.status
+    if (st === 'running' || st === 'pending') {
+      setGateError(t.id, 'Interrupted — the gate run did not finish. Re-run the gate.')
+    }
+  }
+}
+
 /** Kill the running worker and drop everything still queued. */
 export function cancelGates(): void {
   cancelled = true

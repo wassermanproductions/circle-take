@@ -87,12 +87,22 @@ function HeaderActions({ room }: { room: Room }): JSX.Element | null {
   const wipe = useStore((s) => s.wipe)
   const toggleWipeMode = useStore((s) => s.toggleWipeMode)
   const setCompare = useStore((s) => s.setCompare)
+  const gating = useStore((s) =>
+    (s.project?.takes ?? []).some(
+      (t) => t.gate?.status === 'running' || t.gate?.status === 'pending',
+    ),
+  )
 
   switch (room) {
     case 'bin':
       return (
         <>
-          <button type="button" className="btn ghost" onClick={() => void runGateAll(true)}>
+          <button
+            type="button"
+            className={`btn ghost${gating ? ' is-busy' : ''}`}
+            onClick={() => void runGateAll(true)}
+            aria-busy={gating}
+          >
             <Icon name="refresh" size={14} />
             Gate ungated
           </button>
