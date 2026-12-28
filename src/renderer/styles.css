@@ -4206,3 +4206,64 @@ body.is-dropping .drop-veil {
     box-shadow: 0 0 16px rgba(217, 70, 239, 0.45);
   }
 }
+
+
+/* ---------- Spend card: resolution + video-model estimate selectors ---------- */
+
+.spend-stat {
+  gap: 0;
+  min-width: 0;
+}
+
+.spend-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spend-main:hover .prod-label {
+  color: var(--text);
+}
+
+.spend-selects {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.spend-select {
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #0e121b;
+  color: var(--text-dim);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.spend-select:hover {
+  border-color: rgba(217, 70, 239, 0.45);
+  color: var(--text);
+}
+
+.spend-select option {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.spend-select.spend-model {
+  flex: 1 1 auto;
+  max-width: 128px;
+  text-overflow: ellipsis;
+}

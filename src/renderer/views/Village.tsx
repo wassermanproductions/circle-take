@@ -459,7 +459,7 @@ function TakeRow({
   const fps = take.probe?.fps ?? DEFAULT_FPS
   const dur = take.probe?.durationSec ?? 0
   const win = takeWindow(take)
-  const cost = takeCost(take, project?.settings.modelRates)
+  const cost = takeCost(take, project?.settings.modelRates, project?.settings)
 
   return (
     <article
@@ -986,7 +986,7 @@ export function Village(): JSX.Element {
               <span className="grow" />
               <ProvenanceChips
                 provenance={take.provenance}
-                cost={takeCost(take, project?.settings.modelRates)}
+                cost={takeCost(take, project?.settings.modelRates, project?.settings)}
                 modelWarn={models.length > 1}
               />
               {compareTake && (

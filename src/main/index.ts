@@ -17,7 +17,13 @@ import { extname, join, normalize, resolve, sep } from 'path'
 import { pathToFileURL } from 'url'
 
 import pkgJson from '../../package.json'
-import { MEDIA_EXTENSIONS, type ExpectedFormat, type Rating, type Shot } from '../shared/types'
+import {
+  MEDIA_EXTENSIONS,
+  type ExpectedFormat,
+  type Rating,
+  type Shot,
+  type VideoResolution,
+} from '../shared/types'
 import * as project from './project'
 import * as ingest from './ingest'
 import * as gate from './gate'
@@ -371,6 +377,9 @@ function registerIpc(): void {
   )
   handle('setGateThresholds', (thresholds: Record<string, number>) =>
     project.setGateThresholds(thresholds),
+  )
+  handle('setVideoEstimate', (model: string, resolution: VideoResolution) =>
+    project.setVideoEstimate(model, resolution),
   )
   handle('deleteTake', (takeId: string) => project.deleteTake(takeId))
 

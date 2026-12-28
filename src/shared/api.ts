@@ -17,6 +17,7 @@ import type {
   Provenance,
   Rating,
   Shot,
+  VideoResolution,
 } from './types'
 
 export interface IngestResult {
@@ -92,6 +93,8 @@ export interface CircleTakeAPI {
   // ---- project settings (Settings dialog) ----
   setExpectedFormat(expected: ExpectedFormat | null): Promise<Project>
   setGateThresholds(thresholds: Record<string, number>): Promise<Project>
+  /** Video model (aivideocosts.fyi list) + resolution for the spend estimate. */
+  setVideoEstimate(model: string, resolution: VideoResolution): Promise<Project>
 
   // ---- character kits ----
   addCharacter(name: string): Promise<Project>

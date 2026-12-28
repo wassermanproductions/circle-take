@@ -30,7 +30,9 @@ import type {
   Rating,
   Shot,
   Take,
+  VideoResolution,
 } from '../shared/types'
+import { VIDEO_RESOLUTIONS, findVideoModel } from '../shared/videoPrices'
 import type { RecentProject } from '../shared/api'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -435,6 +437,22 @@ export function setExpectedFormat(expected: ExpectedFormat | null): Project {
     }
     if (Object.keys(clean).length > 0) p.settings.expected = clean
     else delete p.settings.expected
+  })
+}
+
+/** Video model + resolution that drive the per-second spend estimate. */
+export function setVideoEstimate(model: string, resolution: VideoResolution): Project {
+  return mutate((p) => {
+    const cleanModel = model.trim()
+    if (cleanModel && !findVideoModel(cleanModel)) {
+      throw new Error(`Unknown video model: ${model}`)
+    }
+    if (!(VIDEO_RESOLUTIONS as readonly string[]).includes(resolution)) {
+      throw new Error(`Unknown resolution: ${resolution}`)
+    }
+    if (cleanModel) p.settings.videoModel = findVideoModel(cleanModel)?.name ?? cleanModel
+    else delete p.settings.videoModel
+    p.settings.videoResolution = resolution
   })
 }
 

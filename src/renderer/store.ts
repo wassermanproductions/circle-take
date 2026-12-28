@@ -25,6 +25,7 @@ import {
   type Shot,
   type ShotSpend,
   type Take,
+  type VideoResolution,
 } from '@shared/types'
 
 // ---------------------------------------------------------------------------
@@ -127,7 +128,7 @@ export function shotStats(project: Project | null): ShotStats {
     gated: project.takes.filter(isGraded).length,
     circled: project.takes.filter((t) => t.circled).length,
     needsReshoot: project.shots.filter((s) => shotNeedsReshoot(project, s.id)).length,
-    spend: project.takes.reduce((sum, t) => sum + (takeCost(t, rates) ?? 0), 0),
+    spend: project.takes.reduce((sum, t) => sum + (takeCost(t, rates, project.settings) ?? 0), 0),
   }
 }
 
@@ -137,13 +138,14 @@ export function spendForShot(project: Project | null, shotId: string): ShotSpend
   return shotSpend(
     project.takes.filter((t) => t.shotId === shotId),
     project.settings.modelRates,
+    project.settings,
   )
 }
 
 /** Whole-project ledger — used by the Print room totals row. */
 export function spendForProject(project: Project | null): ShotSpend {
   if (!project) return { spend: 0, takes: 0, usable: 0, hitRate: 0, costPerUsableSec: null }
-  return shotSpend(project.takes, project.settings.modelRates)
+  return shotSpend(project.takes, project.settings.modelRates, project.settings)
 }
 
 /**
@@ -310,6 +312,7 @@ export interface UIState {
   setExpectedFormat(expected: ExpectedFormat | null): Promise<void>
   setGateThresholds(thresholds: Record<string, number>): Promise<void>
   setWatchFolder(path: string | null): Promise<void>
+  setVideoEstimate(model: string, resolution: VideoResolution): Promise<void>
   runEngineSetup(pythonPath?: string): Promise<void>
   runGate(takeId: string): Promise<void>
   runGateAll(onlyPending: boolean): Promise<void>
@@ -567,6 +570,12 @@ export const useStore = create<UIState>((set, get) => ({
     const a = api()
     if (!a) return
     set({ project: await a.setWatchFolder(path) })
+  },
+
+  async setVideoEstimate(model, resolution) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setVideoEstimate(model, resolution) })
   },
 
   async runEngineSetup(pythonPath) {

@@ -950,6 +950,13 @@ function makeMockApi(built: Built, startEmpty: boolean): CircleTakeAPI {
       project = { ...project, settings }
       return push()
     },
+    async setVideoEstimate(model, resolution) {
+      const settings: Project['settings'] = { ...project.settings, videoResolution: resolution }
+      if (model) settings.videoModel = model
+      else delete settings.videoModel
+      project = { ...project, settings }
+      return push()
+    },
     async setupEngine() {
       /* mock: the engine is always ready */
     },

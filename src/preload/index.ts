@@ -66,6 +66,7 @@ const api: CircleTakeBridge = {
   setModelRates: (rates) => ipcRenderer.invoke('setModelRates', rates),
   setExpectedFormat: (expected) => ipcRenderer.invoke('setExpectedFormat', expected),
   setGateThresholds: (thresholds) => ipcRenderer.invoke('setGateThresholds', thresholds),
+  setVideoEstimate: (model, resolution) => ipcRenderer.invoke('setVideoEstimate', model, resolution),
   deleteTake: (takeId) => ipcRenderer.invoke('deleteTake', takeId),
 
   // ---- gate ----

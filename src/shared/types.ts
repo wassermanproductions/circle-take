@@ -4,6 +4,10 @@
  * renderer, and tests. All cross-process shapes live here.
  */
 
+import { videoPricePerSecond, type VideoResolution } from './videoPrices'
+
+export type { VideoResolution }
+
 export const PROJECT_SCHEMA_VERSION = 1 as const
 export const PROJECT_EXT = '.ctake'
 export const GATE_ENGINE_MIN_VERSION = '1.0.0'
@@ -112,6 +116,10 @@ export interface ProjectSettings {
   /** Gate engine overrides (Settings dialog). Everything is optional; an
    *  absent key means the engine's built-in default. */
   gate?: GateThresholdSettings
+  /** Video model + resolution the spend estimate is based on (aivideocosts.fyi
+   *  list price per second, see src/shared/videoPrices.ts). Empty = no estimate. */
+  videoModel?: string
+  videoResolution?: VideoResolution
 }
 
 export interface GateThresholdSettings {
@@ -271,14 +279,38 @@ export function statusFromChecks(
 // Cost ledger (pure helpers)
 // ---------------------------------------------------------------------------
 
-/** $ cost of one take from the project rate table (model match, else '*'). */
-export function takeCost(take: Take, rates?: Record<string, number>): number | null {
-  if (!rates) return null
+export interface CostEstimateSettings {
+  videoModel?: string
+  videoResolution?: VideoResolution
+}
+
+/**
+ * $ cost of one take: an explicit rate-card entry for the take's model wins,
+ * then the estimate from the selected video model + resolution (list price per
+ * second × clip length), then the '*' fallback rate.
+ */
+export function takeCost(
+  take: Take,
+  rates?: Record<string, number>,
+  settings?: CostEstimateSettings,
+): number | null {
   const model = (take.provenance.model ?? '').toLowerCase()
-  for (const [k, v] of Object.entries(rates)) {
-    if (k !== '*' && k.toLowerCase() === model) return v
+  if (rates) {
+    for (const [k, v] of Object.entries(rates)) {
+      if (k !== '*' && k.toLowerCase() === model) return v
+    }
   }
-  return rates['*'] ?? null
+  if (settings?.videoModel) {
+    const perSecond = videoPricePerSecond(settings.videoModel, settings.videoResolution)
+    if (perSecond != null) {
+      const full = take.probe?.durationSec ?? 0
+      const dur =
+        take.outSec != null && take.inSec != null ? take.outSec - take.inSec : full
+      if (dur > 0) return perSecond * dur
+      return null
+    }
+  }
+  return rates?.['*'] ?? null
 }
 
 export interface ShotSpend {
@@ -292,12 +324,13 @@ export interface ShotSpend {
 export function shotSpend(
   takes: Take[],
   rates?: Record<string, number>,
+  settings?: CostEstimateSettings,
 ): ShotSpend {
   let spend = 0
   let usable = 0
   let usableSec = 0
   for (const t of takes) {
-    spend += takeCost(t, rates) ?? 0
+    spend += takeCost(t, rates, settings) ?? 0
     const ok = t.circled || t.gate?.status === 'pass'
     if (ok) {
       usable++

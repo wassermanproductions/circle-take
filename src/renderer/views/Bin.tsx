@@ -20,6 +20,7 @@ import { CheckDots } from '../components/CheckDots'
 import { CircleOverlay } from '../components/CircleOverlay'
 import { ModelMixChip, formatUsd } from '../components/ProvenanceChips'
 import { EmptyState } from '../components/EmptyState'
+import { VIDEO_MODELS, VIDEO_RESOLUTIONS, videoPricePerSecond, type VideoResolution } from '@shared/videoPrices'
 
 const DRAG_TYPE = 'application/x-ctake-take'
 
@@ -69,6 +70,61 @@ function ProgressBar({ shots, project }: { shots: Shot[]; project: ReturnType<ty
   )
 }
 
+/**
+ * Spend card with the two estimate selectors underneath: which video model and
+ * resolution the per-second list price (aivideocosts.fyi) is taken from.
+ */
+function SpendStat({ spend, onOpenRates }: { spend: number; onOpenRates: () => void }): JSX.Element {
+  const project = useStore((s) => s.project)
+  const setVideoEstimate = useStore((s) => s.setVideoEstimate)
+  const model = project?.settings.videoModel ?? ''
+  const resolution = project?.settings.videoResolution ?? '720p'
+  const perSecond = videoPricePerSecond(model, resolution)
+  const sub =
+    perSecond != null
+      ? `$${perSecond.toFixed(3)}/s · est`
+      : model
+        ? 'no price at this resolution'
+        : 'rate card'
+
+  return (
+    <div className="prod-stat spend-stat tone-plain">
+      <button type="button" className="spend-main" onClick={onOpenRates} title="Open the rate card">
+        <span className="prod-num mono">{formatUsd(spend)}</span>
+        <span className="prod-label caps">Spend</span>
+        <span className="prod-sub mono">{sub}</span>
+      </button>
+      <div className="spend-selects">
+        <select
+          className="spend-select"
+          aria-label="Resolution"
+          value={resolution}
+          onChange={(e) => void setVideoEstimate(model, e.target.value as VideoResolution)}
+        >
+          {VIDEO_RESOLUTIONS.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </select>
+        <select
+          className="spend-select spend-model"
+          aria-label="Video model"
+          value={model}
+          onChange={(e) => void setVideoEstimate(e.target.value, resolution)}
+        >
+          <option value="">Video model…</option>
+          {VIDEO_MODELS.map((m) => (
+            <option key={m.name} value={m.name}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+}
+
 function HeaderStrip(): JSX.Element {
   const project = useStore((s) => s.project)
   const setRatesOpen = useStore((s) => s.setRatesOpen)
@@ -87,12 +143,7 @@ function HeaderStrip(): JSX.Element {
           value={String(stats.needsReshoot)}
           tone={stats.needsReshoot > 0 ? 'fail' : 'plain'}
         />
-        <Stat
-          label="Spend"
-          value={formatUsd(stats.spend)}
-          sub="rate card"
-          onClick={() => setRatesOpen(true)}
-        />
+        <SpendStat spend={stats.spend} onOpenRates={() => setRatesOpen(true)} />
       </div>
       <ProgressBar shots={shots} project={project} />
     </section>
@@ -334,7 +385,7 @@ function AddShotCard(): JSX.Element {
 
 function TrayCard({ take }: { take: Take }): JSX.Element {
   const project = useStore((s) => s.project)
-  const cost = takeCost(take, project?.settings.modelRates)
+  const cost = takeCost(take, project?.settings.modelRates, project?.settings)
   return (
     <article
       className="tray-card"
