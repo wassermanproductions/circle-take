@@ -27,6 +27,8 @@ export interface GateArgsOptions {
   expected?: ExpectedFormat
   /** Absolute path to the temp JSON file listing neighbouring media paths. */
   neighborsPath?: string
+  /** Project-level gate threshold overrides (settings.gate.thresholds). */
+  thresholds?: Record<string, number>
 }
 
 /** `--expected` is passed as an inline JSON object (it is a handful of keys). */
@@ -68,6 +70,9 @@ export function gateArgs(opts: GateArgsOptions): string[] {
   const expected = expectedJson(opts.expected)
   if (expected) args.push('--expected', expected)
   if (opts.neighborsPath) args.push('--neighbors', opts.neighborsPath)
+  if (opts.thresholds && Object.keys(opts.thresholds).length > 0) {
+    args.push('--thresholds', JSON.stringify(opts.thresholds))
+  }
   return args
 }
 

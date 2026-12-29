@@ -8,6 +8,7 @@ import { Print } from './views/Print'
 import { Report } from './views/Report'
 import { Welcome } from './views/Welcome'
 import { RatesModal } from './views/RatesModal'
+import { SettingsModal } from './views/SettingsModal'
 import { About } from './components/About'
 
 const ROOMS: { id: Room; label: string; icon: IconName; hint: string }[] = [
@@ -86,12 +87,27 @@ function HeaderActions({ room }: { room: Room }): JSX.Element | null {
   const wipe = useStore((s) => s.wipe)
   const toggleWipeMode = useStore((s) => s.toggleWipeMode)
   const setCompare = useStore((s) => s.setCompare)
+  const gating = useStore((s) =>
+    (s.project?.takes ?? []).some(
+      (t) => t.gate?.status === 'running' || t.gate?.status === 'pending',
+    ),
+  )
 
   switch (room) {
     case 'bin':
       return (
         <>
-          <button type="button" className="btn ghost" onClick={() => void runGateAll(true)}>
+          <button
+            type="button"
+            className={`btn ghost${gating ? ' is-busy' : ''}`}
+            onClick={() => {
+              // A second click while the queue is running must not restart or
+              // cancel anything — the run keeps going on its own.
+              if (!gating) void runGateAll(true)
+            }}
+            aria-busy={gating}
+            aria-disabled={gating}
+          >
             <Icon name="refresh" size={14} />
             Gate ungated
           </button>
@@ -137,13 +153,40 @@ export function App(): JSX.Element {
   const ingestPaths = useStore((s) => s.ingestPaths)
   const reportTakeId = useStore((s) => s.reportTakeId)
   const ratesOpen = useStore((s) => s.ratesOpen)
+  const settingsOpen = useStore((s) => s.settingsOpen)
+  const setSettingsOpen = useStore((s) => s.setSettingsOpen)
+  const createProject = useStore((s) => s.createProject)
+  const openProject = useStore((s) => s.openProject)
+  const saveProjectAs = useStore((s) => s.saveProjectAs)
+  const chooseAndIngest = useStore((s) => s.chooseAndIngest)
   const [aboutOpen, setAboutOpen] = useState(false)
 
-  // App menu → About
+  // App menu (File → New / Open / Ingest, About). The main process sends
+  // `menu:*` events; without a listener the Windows/Linux menu bar is dead.
   useEffect(() => {
-    const bridge = window.circletake as { onMenuAbout?: (cb: () => void) => () => void } | undefined
-    return bridge?.onMenuAbout?.(() => setAboutOpen(true))
-  }, [])
+    const bridge = window.circletake as
+      | {
+          onMenuAbout?: (cb: () => void) => () => void
+          onMenuNewProject?: (cb: () => void) => () => void
+          onMenuOpenProject?: (cb: () => void) => () => void
+          onMenuSaveAs?: (cb: () => void) => () => void
+          onMenuIngest?: (cb: () => void) => () => void
+        }
+      | undefined
+    const offs = [
+      bridge?.onMenuAbout?.(() => setAboutOpen(true)),
+      bridge?.onMenuNewProject?.(() => void createProject()),
+      bridge?.onMenuOpenProject?.(() => void openProject()),
+      bridge?.onMenuSaveAs?.(() => void saveProjectAs()),
+      bridge?.onMenuIngest?.(() => {
+        if (useStore.getState().project) void chooseAndIngest()
+        else useStore.getState().notify('Open or create a project first')
+      }),
+    ]
+    return () => {
+      for (const off of offs) off?.()
+    }
+  }, [createProject, openProject, saveProjectAs, chooseAndIngest])
 
   useEffect(() => {
     void init()
@@ -204,6 +247,7 @@ export function App(): JSX.Element {
       <>
         <Welcome />
         {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
+        <Toast />
       </>
     )
 
@@ -238,7 +282,13 @@ export function App(): JSX.Element {
         </div>
         <div className="rail-foot">
           <EngineDot />
-          <button type="button" className="rail-btn is-small" title="Settings" aria-label="Settings">
+          <button
+            type="button"
+            className="rail-btn is-small"
+            title="Settings"
+            aria-label="Settings"
+            onClick={() => setSettingsOpen(true)}
+          >
             <Icon name="gear" size={18} />
           </button>
         </div>
@@ -270,6 +320,7 @@ export function App(): JSX.Element {
 
       {reportTakeId && <Report takeId={reportTakeId} />}
       {ratesOpen && <RatesModal />}
+      {settingsOpen && <SettingsModal />}
       {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
       <Toast />
       <div className="drop-veil" aria-hidden="true">

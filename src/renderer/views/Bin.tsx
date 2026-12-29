@@ -334,7 +334,7 @@ function AddShotCard(): JSX.Element {
 
 function TrayCard({ take }: { take: Take }): JSX.Element {
   const project = useStore((s) => s.project)
-  const cost = takeCost(take, project?.settings.modelRates)
+  const cost = takeCost(take, project?.settings.modelRates, project?.settings)
   return (
     <article
       className="tray-card"

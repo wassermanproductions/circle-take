@@ -47,7 +47,12 @@ export function csvRow(cells: readonly string[]): string {
 
 const sec = (v: number): string => v.toFixed(3)
 
-function takeRow(take: Take, shot: Shot | null, rates?: Record<string, number>): string[] {
+function takeRow(
+  take: Take,
+  shot: Shot | null,
+  rates: Record<string, number> | undefined,
+  settings?: Project['settings'],
+): string[] {
   const probe = take.probe
   const gate = take.gate
   const checks = CHECK_IDS.map((id) => {
@@ -59,7 +64,7 @@ function takeRow(take: Take, shot: Shot | null, rates?: Record<string, number>):
   const full = probe?.durationSec ?? 0
   const winIn = hasIn ? (take.inSec as number) : 0
   const winOut = hasOut ? (take.outSec as number) : full
-  const cost = takeCost(take, rates)
+  const cost = takeCost(take, rates, settings)
 
   return [
     shot ? shot.name : 'UNASSIGNED',
@@ -98,7 +103,7 @@ export function buildCsv(project: Project): string {
 
   const lines = [csvRow(CSV_COLUMNS)]
   for (const take of takes) {
-    lines.push(csvRow(takeRow(take, shotById.get(take.shotId) ?? null, rates)))
+    lines.push(csvRow(takeRow(take, shotById.get(take.shotId) ?? null, rates, project.settings)))
   }
   return `${lines.join(EOL)}${EOL}`
 }

@@ -146,10 +146,10 @@ export const CONTROL_ACTIONS: ControlActionSpec[] = [
   },
   {
     name: 'set_rating',
-    description: 'Set the director rating on a take (0-3 stars), orthogonal to the gate score.',
+    description: 'Set the director rating on a take (0-5 stars), orthogonal to the gate score.',
     params: {
       takeId: str('Take id from get_state.', true),
-      rating: num('0, 1, 2 or 3.', true),
+      rating: num('0-5 stars.', true),
     },
   },
   {

@@ -11,11 +11,13 @@
 
 import type {
   CharacterKit,
+  ExpectedFormat,
   GateReport,
   Project,
   Provenance,
   Rating,
   Shot,
+  VideoResolution,
 } from './types'
 
 export interface IngestResult {
@@ -35,12 +37,25 @@ export interface EngineStatus {
   detail?: string
   engineVersion?: string
   anatomyAvailable?: boolean
+  /** Python interpreter the gate runs with (venv python once ready). */
+  pythonPath?: string
+  /** Venv directory (dev: repo .venv; installed app: userData/venv). */
+  venvDir?: string
+  /** Where the sha256-pinned vision models are cached. */
+  modelsDir?: string
+  /** True when all three models are present in the cache. */
+  modelsReady?: boolean
+  /** How many of the three pinned model files are already cached. */
+  modelsPresent?: number
 }
 
 export interface CircleTakeAPI {
   // ---- project lifecycle ----
   createProject(parentDir: string, name: string): Promise<Project>
   openProject(ctakePath: string): Promise<Project>
+  /** File > Save As: copy the project folder to `destPath` (a .ctake folder)
+   *  and continue working on the copy. Resolves with the saved path. */
+  saveProjectAs(destPath: string): Promise<string>
   getProject(): Promise<Project | null>
   getProjectPath(): Promise<string | null>
   getRecentProjects(): Promise<RecentProject[]>
@@ -74,6 +89,15 @@ export interface CircleTakeAPI {
   cancelGates(): Promise<void>
   getGateReport(takeId: string): Promise<GateReport | null>
   getEngineStatus(): Promise<EngineStatus>
+  /** (Re)build the Python engine environment. `pythonPath` overrides the
+   *  interpreter search (Settings dialog field on Windows). */
+  setupEngine(pythonPath?: string): Promise<void>
+
+  // ---- project settings (Settings dialog) ----
+  setExpectedFormat(expected: ExpectedFormat | null): Promise<Project>
+  setGateThresholds(thresholds: Record<string, number>): Promise<Project>
+  /** Video model (aivideocosts.fyi list) + resolution for the spend estimate. */
+  setVideoEstimate(model: string, resolution: VideoResolution): Promise<Project>
 
   // ---- character kits ----
   addCharacter(name: string): Promise<Project>
@@ -108,9 +132,13 @@ export interface CircleTakeAPI {
  *   ctake://evidence/<takeId>/<file>
  *   ctake://kit/<charId>/<file>
  */
+/** Reports/kits store project-relative paths ("evidence/<id>/f.jpg"); ctake:// wants the bare file name. */
+const fileName = (p: string): string => p.split(/[\\/]/).pop() || p
+
 export const mediaUrl = (takeId: string) => `ctake://media/${takeId}`
-export const thumbUrl = (takeId: string, name: string) => `ctake://thumb/${takeId}/${name}`
+export const thumbUrl = (takeId: string, name: string) =>
+  `ctake://thumb/${takeId}/${encodeURIComponent(fileName(name))}`
 export const evidenceUrl = (takeId: string, file: string) =>
-  `ctake://evidence/${takeId}/${encodeURIComponent(file)}`
+  `ctake://evidence/${takeId}/${encodeURIComponent(fileName(file))}`
 export const kitImageUrl = (charId: string, file: string) =>
-  `ctake://kit/${charId}/${encodeURIComponent(file)}`
+  `ctake://kit/${charId}/${encodeURIComponent(fileName(file))}`

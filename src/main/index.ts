@@ -17,7 +17,13 @@ import { extname, join, normalize, resolve, sep } from 'path'
 import { pathToFileURL } from 'url'
 
 import pkgJson from '../../package.json'
-import { MEDIA_EXTENSIONS, type Rating, type Shot } from '../shared/types'
+import {
+  MEDIA_EXTENSIONS,
+  type ExpectedFormat,
+  type Rating,
+  type Shot,
+  type VideoResolution,
+} from '../shared/types'
 import * as project from './project'
 import * as ingest from './ingest'
 import * as gate from './gate'
@@ -123,6 +129,7 @@ function buildAppMenu(): void {
       submenu: [
         { label: 'New Project…', accelerator: 'CmdOrCtrl+N', click: () => send('menu:newProject') },
         { label: 'Open Project…', accelerator: 'CmdOrCtrl+O', click: () => send('menu:openProject') },
+        { label: 'Save As…', accelerator: 'CmdOrCtrl+Shift+S', click: () => send('menu:saveAs') },
         { label: 'Ingest Files…', accelerator: 'CmdOrCtrl+I', click: () => send('menu:ingest') },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
@@ -308,7 +315,12 @@ function registerIpc(): void {
   handle('openProject', async (ctakePath: string) => {
     const p = await project.openProject(ctakePath)
     ingest.applyWatchFolder(p.settings.watchFolder ?? null)
+    gate.resetStaleGates()
     return p
+  })
+  handle('saveProjectAs', async (destPath: string) => {
+    const p = await project.saveCopy(destPath)
+    return project.getProjectPath() ?? p.name
   })
   handle('getProject', () => project.getProject())
   handle('getProjectPath', () => project.getProjectPath())
@@ -365,6 +377,15 @@ function registerIpc(): void {
     project.setTakeWindow(takeId, inSec, outSec),
   )
   handle('setModelRates', (rates: Record<string, number>) => project.setModelRates(rates))
+  handle('setExpectedFormat', (expected: ExpectedFormat | null) =>
+    project.setExpectedFormat(expected),
+  )
+  handle('setGateThresholds', (thresholds: Record<string, number>) =>
+    project.setGateThresholds(thresholds),
+  )
+  handle('setVideoEstimate', (model: string, resolution: VideoResolution) =>
+    project.setVideoEstimate(model, resolution),
+  )
   handle('deleteTake', (takeId: string) => project.deleteTake(takeId))
 
   // ---- gate ----
@@ -375,7 +396,7 @@ function registerIpc(): void {
   })
   handle('getGateReport', (takeId: string) => gate.getGateReport(takeId))
   handle('getEngineStatus', () => getEngineStatus())
-  handle('setupEngine', () => setupEngine())
+  handle('setupEngine', (pythonPath?: string) => setupEngine(pythonPath))
 
   // ---- character kits ----
   handle('addCharacter', (name: string) => project.addCharacter(name))
@@ -449,7 +470,7 @@ app.on('window-all-closed', () => {
 // dialogs are unavailable. Exposed only under CTAKE_E2E=1; calls the exact
 // same mutators the IPC and control-server doors use.
 if (process.env.CTAKE_E2E === '1') {
-  ;(globalThis as Record<string, unknown>).__ctakeMain = {
+  (globalThis as Record<string, unknown>).__ctakeMain = {
     createProject: (parent: string, name: string) => project.createProject(parent, name),
     projectPath: () => project.getProjectPath(),
     state: () => project.getProject(),

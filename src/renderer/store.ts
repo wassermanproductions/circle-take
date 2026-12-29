@@ -17,6 +17,7 @@ import {
   shotSpend,
   takeCost,
   type CharacterKit,
+  type ExpectedFormat,
   type GateReport,
   type GateStatus,
   type Project,
@@ -24,6 +25,7 @@ import {
   type Shot,
   type ShotSpend,
   type Take,
+  type VideoResolution,
 } from '@shared/types'
 
 // ---------------------------------------------------------------------------
@@ -126,7 +128,7 @@ export function shotStats(project: Project | null): ShotStats {
     gated: project.takes.filter(isGraded).length,
     circled: project.takes.filter((t) => t.circled).length,
     needsReshoot: project.shots.filter((s) => shotNeedsReshoot(project, s.id)).length,
-    spend: project.takes.reduce((sum, t) => sum + (takeCost(t, rates) ?? 0), 0),
+    spend: project.takes.reduce((sum, t) => sum + (takeCost(t, rates, project.settings) ?? 0), 0),
   }
 }
 
@@ -136,13 +138,14 @@ export function spendForShot(project: Project | null, shotId: string): ShotSpend
   return shotSpend(
     project.takes.filter((t) => t.shotId === shotId),
     project.settings.modelRates,
+    project.settings,
   )
 }
 
 /** Whole-project ledger — used by the Print room totals row. */
 export function spendForProject(project: Project | null): ShotSpend {
   if (!project) return { spend: 0, takes: 0, usable: 0, hitRate: 0, costPerUsableSec: null }
-  return shotSpend(project.takes, project.settings.modelRates)
+  return shotSpend(project.takes, project.settings.modelRates, project.settings)
 }
 
 /**
@@ -272,6 +275,7 @@ export interface UIState {
   // ---- overlays ----
   reportTakeId: string | null
   ratesOpen: boolean
+  settingsOpen: boolean
   toast: string | null
 
   // ---- actions ----
@@ -288,11 +292,13 @@ export interface UIState {
   setPlaying(v: boolean): void
   openReport(takeId: string | null): void
   setRatesOpen(open: boolean): void
+  setSettingsOpen(open: boolean): void
   notify(message: string | null): void
   loadReport(takeId: string): Promise<void>
 
   createProject(): Promise<void>
   openProject(path?: string): Promise<void>
+  saveProjectAs(): Promise<void>
   addShot(shot: Omit<Shot, 'id' | 'order'>): Promise<void>
   updateShot(id: string, patch: Partial<Omit<Shot, 'id'>>): Promise<void>
   ingestPaths(paths: string[]): Promise<void>
@@ -304,6 +310,11 @@ export interface UIState {
   setTakeWindow(takeId: string, inSec: number | null, outSec: number | null): Promise<void>
   applySuggestedWindow(takeId: string): Promise<void>
   setModelRates(rates: Record<string, number>): Promise<void>
+  setExpectedFormat(expected: ExpectedFormat | null): Promise<void>
+  setGateThresholds(thresholds: Record<string, number>): Promise<void>
+  setWatchFolder(path: string | null): Promise<void>
+  setVideoEstimate(model: string, resolution: VideoResolution): Promise<void>
+  runEngineSetup(pythonPath?: string): Promise<void>
   runGate(takeId: string): Promise<void>
   runGateAll(onlyPending: boolean): Promise<void>
   addCharacter(name: string): Promise<void>
@@ -349,6 +360,7 @@ export const useStore = create<UIState>((set, get) => ({
 
   reportTakeId: null,
   ratesOpen: false,
+  settingsOpen: false,
   toast: null,
 
   async init() {
@@ -430,6 +442,7 @@ export const useStore = create<UIState>((set, get) => ({
   setPlaying: (playing) => set({ playing }),
   openReport: (reportTakeId) => set({ reportTakeId }),
   setRatesOpen: (ratesOpen) => set({ ratesOpen }),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   notify: (toast) => set({ toast }),
 
   async loadReport(takeId) {
@@ -447,6 +460,24 @@ export const useStore = create<UIState>((set, get) => ({
     const project = await a.createProject(parent, 'Untitled Film')
     const path = await a.getProjectPath()
     set({ project, projectPath: path, room: 'bin' })
+  },
+
+  async saveProjectAs() {
+    const a = api()
+    if (!a) return
+    const p = get().project
+    if (!p) {
+      set({ toast: 'Open or create a project first' })
+      return
+    }
+    const dest = await a.chooseSavePath(`${p.name}.ctake`)
+    if (!dest) return
+    try {
+      const saved = await a.saveProjectAs(dest)
+      set({ projectPath: saved, toast: `Saved as ${saved}` })
+    } catch (err) {
+      set({ toast: `Save As failed: ${(err as Error).message}` })
+    }
   },
 
   async openProject(path) {
@@ -540,6 +571,43 @@ export const useStore = create<UIState>((set, get) => ({
     const a = api()
     if (!a) return
     set({ project: await a.setModelRates(rates), ratesOpen: false, toast: 'Rate card updated' })
+  },
+
+  async setExpectedFormat(expected) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setExpectedFormat(expected) })
+  },
+
+  async setGateThresholds(thresholds) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setGateThresholds(thresholds), toast: 'Gate thresholds updated' })
+  },
+
+  async setWatchFolder(path) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setWatchFolder(path) })
+  },
+
+  async setVideoEstimate(model, resolution) {
+    const a = api()
+    if (!a) return
+    set({ project: await a.setVideoEstimate(model, resolution) })
+  },
+
+  async runEngineSetup(pythonPath) {
+    const a = api()
+    if (!a) return
+    try {
+      await a.setupEngine(pythonPath?.trim() || undefined)
+      set({ toast: 'Engine setup finished' })
+    } catch (err) {
+      set({ toast: `Engine setup failed: ${(err as Error).message}` })
+    } finally {
+      set({ engineStatus: await a.getEngineStatus() })
+    }
   },
 
   async runGate(takeId) {

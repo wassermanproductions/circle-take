@@ -25,12 +25,11 @@ function on<T>(channel: string, cb: (arg: T) => void): () => void {
 export interface CircleTakeBridge extends CircleTakeAPI {
   /** Resolve a dropped File object to its absolute path (Electron 32+). */
   pathForFile(file: File): string
-  /** Kick off first-run Python engine setup; progress arrives on onEngineStatus. */
-  setupEngine(): Promise<void>
   openExternal(url: string): Promise<boolean>
   revealInFinder(path: string): Promise<boolean>
   onMenuNewProject(cb: () => void): () => void
   onMenuOpenProject(cb: () => void): () => void
+  onMenuSaveAs(cb: () => void): () => void
   onMenuIngest(cb: () => void): () => void
   onMenuAbout(cb: () => void): () => void
   appVersion(): Promise<string>
@@ -40,6 +39,7 @@ const api: CircleTakeBridge = {
   // ---- project lifecycle ----
   createProject: (parentDir, name) => ipcRenderer.invoke('createProject', parentDir, name),
   openProject: (ctakePath) => ipcRenderer.invoke('openProject', ctakePath),
+  saveProjectAs: (destPath) => ipcRenderer.invoke('saveProjectAs', destPath),
   getProject: () => ipcRenderer.invoke('getProject'),
   getProjectPath: () => ipcRenderer.invoke('getProjectPath'),
   getRecentProjects: () => ipcRenderer.invoke('getRecentProjects'),
@@ -66,6 +66,9 @@ const api: CircleTakeBridge = {
   setTakeWindow: (takeId, inSec, outSec) =>
     ipcRenderer.invoke('setTakeWindow', takeId, inSec, outSec),
   setModelRates: (rates) => ipcRenderer.invoke('setModelRates', rates),
+  setExpectedFormat: (expected) => ipcRenderer.invoke('setExpectedFormat', expected),
+  setGateThresholds: (thresholds) => ipcRenderer.invoke('setGateThresholds', thresholds),
+  setVideoEstimate: (model, resolution) => ipcRenderer.invoke('setVideoEstimate', model, resolution),
   deleteTake: (takeId) => ipcRenderer.invoke('deleteTake', takeId),
 
   // ---- gate ----
@@ -74,6 +77,7 @@ const api: CircleTakeBridge = {
   cancelGates: () => ipcRenderer.invoke('cancelGates'),
   getGateReport: (takeId) => ipcRenderer.invoke('getGateReport', takeId),
   getEngineStatus: () => ipcRenderer.invoke('getEngineStatus'),
+  setupEngine: (pythonPath) => ipcRenderer.invoke('setupEngine', pythonPath),
 
   // ---- character kits ----
   addCharacter: (name) => ipcRenderer.invoke('addCharacter', name),
@@ -101,11 +105,11 @@ const api: CircleTakeBridge = {
 
   // ---- bridge extras ----
   pathForFile: (file) => webUtils.getPathForFile(file),
-  setupEngine: () => ipcRenderer.invoke('setupEngine'),
   openExternal: (url) => ipcRenderer.invoke('openExternal', url),
   revealInFinder: (path) => ipcRenderer.invoke('revealInFinder', path),
   onMenuNewProject: (cb) => on('menu:newProject', () => cb()),
   onMenuOpenProject: (cb) => on('menu:openProject', () => cb()),
+  onMenuSaveAs: (cb) => on('menu:saveAs', () => cb()),
   onMenuIngest: (cb) => on('menu:ingest', () => cb()),
   onMenuAbout: (cb) => on('menu:about', () => cb()),
   appVersion: () => ipcRenderer.invoke('appVersion'),

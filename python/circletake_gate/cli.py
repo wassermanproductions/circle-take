@@ -120,6 +120,8 @@ def cmd_gate(args: argparse.Namespace) -> int:
         raise ValueError("--expected must be a JSON object")
     if neighbors and not isinstance(neighbors, list):
         raise ValueError("--neighbors must be a JSON array")
+    # Project-level threshold overrides (host passes project.json settings.gate).
+    thresholds_overridden = T.apply_overrides(load_json_arg(args.thresholds) or {})
 
     media = os.path.abspath(args.media)
     protocol.emit("probe", 2.0, "reading container")
@@ -210,6 +212,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
         checks=results,
         model_versions=model_versions,
         duration=duration,
+        threshold_overrides=thresholds_overridden or None,
     )
     write_report(report, report_path)
     protocol.emit("report", 100.0, "done")
@@ -279,6 +282,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument(
         "--checks",
         help=f"comma-separated subset of: {','.join(CHECK_IDS)} (default: all)",
+    )
+    p_gate.add_argument(
+        "--thresholds",
+        help="threshold overrides as inline JSON or a path to a JSON file "
+        '(e.g. \'{"OVERALL_FAIL_CAP":35,"RATIO_MORPH_MIN":0.7}\')',
     )
     p_gate.add_argument("--cache-dir", help="model cache directory (default: platform cache dir)")
     p_gate.add_argument("--evidence-dir", help="where to write evidence JPEGs (default: <report>/../../evidence/<takeId>)")

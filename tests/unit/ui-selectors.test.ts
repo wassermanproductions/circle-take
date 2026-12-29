@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GateStatus, Project, Rating, Shot, Take } from '@shared/types'
+import { takeCost } from '@shared/types'
+import { VIDEO_MODELS, VIDEO_RESOLUTIONS, videoPricePerSecond } from '@shared/videoPrices'
 import {
   bestTake,
   circledInCutOrder,
@@ -411,5 +413,38 @@ describe('cost ledger', () => {
       hitRate: 0,
       costPerUsableSec: null,
     })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Spend estimate from the selected video model + resolution (aivideocosts.fyi)
+// ---------------------------------------------------------------------------
+
+describe('video price estimate', () => {
+  const settings = { videoModel: 'Kling 3.0', videoResolution: '1080p' as const }
+
+  it('takes the list price per second for the chosen model and resolution', () => {
+    const t = take('t1', 's1', { durationSec: 10 })
+    expect(takeCost(t, undefined, settings)).toBeCloseTo(1.12, 6)
+  })
+
+  it('prefers an explicit rate-card entry over the estimate', () => {
+    const t = take('t1', 's1', { durationSec: 10, model: 'kling 3.0' })
+    expect(takeCost(t, { 'Kling 3.0': 0.5 }, settings)).toBe(0.5)
+  })
+
+  it('respects the select window when estimating', () => {
+    const t = take('t1', 's1', { durationSec: 10, inSec: 2, outSec: 6 })
+    expect(takeCost(t, {}, { videoModel: 'Kling 3.0', videoResolution: '720p' })).toBeCloseTo(
+      4 * 0.084,
+      6,
+    )
+  })
+
+  it('exposes all video models and their 720p/1080p/4K tiers', () => {
+    expect(VIDEO_MODELS.length).toBeGreaterThanOrEqual(50)
+    expect(VIDEO_RESOLUTIONS).toEqual(['720p', '1080p', '4K'])
+    expect(videoPricePerSecond('Kling 3.0', '4K')).toBeCloseTo(0.42, 6)
+    expect(videoPricePerSecond('Nope 9000', '720p')).toBeNull()
   })
 })

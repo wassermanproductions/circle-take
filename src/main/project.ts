@@ -15,8 +15,8 @@
  */
 
 import { app, BrowserWindow } from 'electron'
-import { mkdir, readFile, rename, rm, writeFile } from 'fs/promises'
-import { join, basename } from 'path'
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'fs/promises'
+import { join, basename, resolve } from 'path'
 import {
   PROJECT_SCHEMA_VERSION,
   PROJECT_EXT,
@@ -24,12 +24,15 @@ import {
 } from '../shared/types'
 import type {
   CharacterKit,
+  ExpectedFormat,
   Project,
   Provenance,
   Rating,
   Shot,
   Take,
+  VideoResolution,
 } from '../shared/types'
+import { VIDEO_RESOLUTIONS, findVideoModel } from '../shared/videoPrices'
 import type { RecentProject } from '../shared/api'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -112,6 +115,27 @@ export async function saveNow(): Promise<void> {
   const tmp = `${target}.tmp`
   await writeFile(tmp, JSON.stringify(current, null, 2), 'utf-8')
   await rename(tmp, target)
+}
+
+/**
+ * Save As: write the whole project folder (project.json + gates/kits/thumbs/
+ * evidence) to a new `<dest>.ctake` path, then keep working on the copy.
+ * Refuses to overwrite an existing non-empty folder.
+ */
+export async function saveCopy(destPath: string): Promise<Project> {
+  if (!current || !currentDir) throw new Error('No project is open.')
+  await saveNow()
+  const target = destPath.endsWith(PROJECT_EXT) ? destPath : `${destPath}${PROJECT_EXT}`
+  if (resolve(target) === resolve(currentDir)) return current
+  try {
+    const entries = await readdir(target)
+    if (entries.length > 0) throw new Error(`Destination already exists: ${target}`)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+  }
+  await mkdir(resolve(target, '..'), { recursive: true })
+  await cp(currentDir, target, { recursive: true })
+  return openProject(target)
 }
 
 /**
@@ -416,6 +440,60 @@ export function setModelRates(rates: Record<string, number>): Project {
       clean[key] = n
     }
     p.settings.modelRates = clean
+  })
+}
+
+/** Project-wide expected format for the conformance check. null/empty clears it. */
+export function setExpectedFormat(expected: ExpectedFormat | null): Project {
+  return mutate((p) => {
+    const clean: ExpectedFormat = {}
+    for (const key of ['durationSec', 'fps', 'width', 'height'] as const) {
+      const raw = expected?.[key]
+      if (raw === undefined || raw === null) continue
+      const n = Number(raw)
+      if (!Number.isFinite(n) || n <= 0) {
+        throw new Error(`Expected ${key} must be a positive number.`)
+      }
+      clean[key] = n
+    }
+    if (Object.keys(clean).length > 0) p.settings.expected = clean
+    else delete p.settings.expected
+  })
+}
+
+/** Video model + resolution that drive the per-second spend estimate. */
+export function setVideoEstimate(model: string, resolution: VideoResolution): Project {
+  return mutate((p) => {
+    const cleanModel = model.trim()
+    if (cleanModel && !findVideoModel(cleanModel)) {
+      throw new Error(`Unknown video model: ${model}`)
+    }
+    if (!(VIDEO_RESOLUTIONS as readonly string[]).includes(resolution)) {
+      throw new Error(`Unknown resolution: ${resolution}`)
+    }
+    if (cleanModel) p.settings.videoModel = findVideoModel(cleanModel)?.name ?? cleanModel
+    else delete p.settings.videoModel
+    p.settings.videoResolution = resolution
+  })
+}
+
+/** Per-project gate threshold overrides (names from thresholds.py). Empty clears. */
+export function setGateThresholds(thresholds: Record<string, number>): Project {
+  return mutate((p) => {
+    const clean: Record<string, number> = {}
+    for (const [key, value] of Object.entries(thresholds)) {
+      const n = Number(value)
+      if (!Number.isFinite(n)) {
+        throw new Error(`Threshold "${key}" must be a number.`)
+      }
+      clean[key] = n
+    }
+    if (Object.keys(clean).length > 0) {
+      p.settings.gate = { ...(p.settings.gate ?? {}), thresholds: clean }
+    } else if (p.settings.gate) {
+      delete p.settings.gate.thresholds
+      if (Object.keys(p.settings.gate).length === 0) delete p.settings.gate
+    }
   })
 }
 

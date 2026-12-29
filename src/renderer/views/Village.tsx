@@ -459,7 +459,7 @@ function TakeRow({
   const fps = take.probe?.fps ?? DEFAULT_FPS
   const dur = take.probe?.durationSec ?? 0
   const win = takeWindow(take)
-  const cost = takeCost(take, project?.settings.modelRates)
+  const cost = takeCost(take, project?.settings.modelRates, project?.settings)
 
   return (
     <article
@@ -834,7 +834,9 @@ export function Village(): JSX.Element {
         case '1':
         case '2':
         case '3':
-          if (take) void setRating(take.id, Number(e.key) as 0 | 1 | 2 | 3)
+        case '4':
+        case '5':
+          if (take) void setRating(take.id, Number(e.key) as 0 | 1 | 2 | 3 | 4 | 5)
           return
         default:
       }
@@ -951,6 +953,19 @@ export function Village(): JSX.Element {
               circleAnimKey={circleAnimKey}
             />
 
+            <div className="player-overlay">
+              <button
+                type="button"
+                className={`btn circle-btn${take.circled ? ' is-on' : ''}`}
+                onClick={circleCurrent}
+                title="Circle this take (C)"
+              >
+                <CircleMark size={15} />
+                {take.circled ? 'Circled' : 'Circle take'}
+              </button>
+              <StarRating value={take.rating} onChange={(r) => void setRating(take.id, r)} size={15} />
+            </div>
+
             <Transport
               take={take}
               duration={duration}
@@ -968,20 +983,10 @@ export function Village(): JSX.Element {
             />
 
             <div className="player-foot">
-              <button
-                type="button"
-                className={`btn circle-btn${take.circled ? ' is-on' : ''}`}
-                onClick={circleCurrent}
-                title="Circle this take (C)"
-              >
-                <CircleMark size={15} />
-                {take.circled ? 'Circled' : 'Circle take'}
-              </button>
-              <StarRating value={take.rating} onChange={(r) => void setRating(take.id, r)} size={14} />
               <span className="grow" />
               <ProvenanceChips
                 provenance={take.provenance}
-                cost={takeCost(take, project?.settings.modelRates)}
+                cost={takeCost(take, project?.settings.modelRates, project?.settings)}
                 modelWarn={models.length > 1}
               />
               {compareTake && (

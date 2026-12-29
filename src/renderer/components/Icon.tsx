@@ -38,6 +38,7 @@ export type IconName =
   | 'bracket'
   | 'search'
   | 'link'
+  | 'info'
 
 const PATHS: Record<IconName, JSX.Element> = {
   bin: (
@@ -195,6 +196,13 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M10 13.8a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.5 1.5" />
       <path d="M14 10.2a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 1 0 5.7 5.7l1.5-1.5" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 7.6v.2" />
     </>
   ),
 }

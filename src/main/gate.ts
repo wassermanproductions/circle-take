@@ -79,6 +79,7 @@ export async function runGate(takeId: string): Promise<void> {
 export async function runGateAll(onlyPending: boolean): Promise<void> {
   const p = project.requireProject()
   for (const take of p.takes) {
+    if (queue.includes(take.id) || take.gate?.status === 'running') continue
     if (onlyPending && take.gate && take.gate.status !== 'pending' && take.gate.status !== 'error') {
       continue
     }
@@ -100,6 +101,23 @@ function enqueue(takeId: string): void {
   void pump()
 }
 
+/**
+ * A gate run that was interrupted (crash, killed process, quit mid-run) leaves
+ * takes stuck at 'pending'/'running' in project.json. On project open those are
+ * cleared to a visible error so the take — and the busy indicator — don't stay
+ * stuck forever.
+ */
+export function resetStaleGates(): void {
+  const p = project.getProject()
+  if (!p) return
+  for (const t of p.takes) {
+    const st = t.gate?.status
+    if (st === 'running' || st === 'pending') {
+      setGateError(t.id, 'Interrupted — the gate run did not finish. Re-run the gate.')
+    }
+  }
+}
+
 /** Kill the running worker and drop everything still queued. */
 export function cancelGates(): void {
   cancelled = true
@@ -110,6 +128,23 @@ export function cancelGates(): void {
   }
   const child = current
   if (child?.pid) {
+    if (process.platform === 'win32') {
+      // No process group on Windows (detached is off there to avoid a console
+      // window) — kill the whole tree so worker subprocesses die too.
+      try {
+        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+          stdio: 'ignore',
+          windowsHide: true,
+        })
+      } catch {
+        try {
+          child.kill('SIGKILL')
+        } catch {
+          /* already gone */
+        }
+      }
+      return
+    }
     try {
       process.kill(-child.pid, 'SIGKILL')
     } catch {
@@ -146,18 +181,30 @@ async function pump(): Promise<void> {
  * after this one in cut order. The continuity check grades the take against
  * them, so a grade mismatch shows up at the actual cut point.
  */
-function neighborMediaPaths(take: Take): string[] {
+/**
+ * Neighbouring shots' circled takes, in the shape the continuity check reads:
+ * [{ shotName, mediaPath, position: 'prev' | 'next' }] — the previous shot's
+ * last frames are compared against this take's first, and vice versa.
+ */
+function neighborEntries(
+  take: Take,
+): { shotName: string; mediaPath: string; position: 'prev' | 'next' }[] {
   const p = project.getProject()
   if (!p || !take.shotId) return []
   const shot = p.shots.find((s) => s.id === take.shotId)
   if (!shot) return []
-  const wanted = new Set([shot.order - 1, shot.order + 1])
-  const neighbourShotIds = new Set(
-    p.shots.filter((s) => wanted.has(s.order)).map((s) => s.id),
-  )
-  return p.takes
-    .filter((t) => t.circled && neighbourShotIds.has(t.shotId))
-    .map((t) => t.mediaPath)
+  const out: { shotName: string; mediaPath: string; position: 'prev' | 'next' }[] = []
+  for (const t of p.takes) {
+    if (!t.circled) continue
+    const s = p.shots.find((x) => x.id === t.shotId)
+    if (!s) continue
+    if (s.order === shot.order - 1) {
+      out.push({ shotName: s.name, mediaPath: t.mediaPath, position: 'prev' })
+    } else if (s.order === shot.order + 1) {
+      out.push({ shotName: s.name, mediaPath: t.mediaPath, position: 'next' })
+    }
+  }
+  return out
 }
 
 /**
@@ -195,11 +242,11 @@ async function runOne(takeId: string): Promise<void> {
   await mkdir(project.gatesDir(), { recursive: true })
   await mkdir(project.evidenceDir(takeId), { recursive: true })
 
-  const neighbors = neighborMediaPaths(take)
+  const neighbors = neighborEntries(take)
   let neighborsPath: string | undefined
   if (neighbors.length > 0) {
     neighborsPath = join(tmpdir(), `ctake-neighbors-${takeId}.json`)
-    await writeFile(neighborsPath, JSON.stringify({ mediaPaths: neighbors }), 'utf-8')
+    await writeFile(neighborsPath, JSON.stringify(neighbors), 'utf-8')
   }
 
   const args = gateArgs({
@@ -210,6 +257,7 @@ async function runOne(takeId: string): Promise<void> {
     kitPath: await kitPathFor(take),
     expected: mergeExpected(p.settings.expected, shot?.expected),
     neighborsPath,
+    thresholds: p.settings.gate?.thresholds,
   })
 
   setGate(takeId, {
@@ -252,8 +300,18 @@ function spawnWorker(py: string, args: string[], takeId: string): Promise<Worker
     try {
       child = spawn(py, args, {
         cwd: workerRoot(),
-        env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
-        detached: true,
+        env: {
+          ...process.env,
+          PYTHONPATH: workerRoot(),
+          PYTHONUNBUFFERED: '1',
+          PYTHONUTF8: '1',
+          PYTHONIOENCODING: 'utf-8',
+        },
+        // detached gives us a process group to kill on POSIX; on Windows it
+        // would give the console-subsystem python its own visible console
+        // window, which windowsHide cannot suppress.
+        detached: process.platform !== 'win32',
+        windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
       })
     } catch (err) {
@@ -392,7 +450,14 @@ export async function buildKit(charId: string): Promise<CharacterKit> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(py, kitBuildArgs(outPath, images), {
       cwd: workerRoot(),
-      env: { ...process.env, PYTHONPATH: workerRoot(), PYTHONUNBUFFERED: '1' },
+      env: {
+          ...process.env,
+          PYTHONPATH: workerRoot(),
+          PYTHONUNBUFFERED: '1',
+          PYTHONUTF8: '1',
+          PYTHONIOENCODING: 'utf-8',
+        },
+      windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     let stderr = ''
